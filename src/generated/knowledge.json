@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-12-17T12:38:29.601Z",
+ "builtAt": "2026-12-17T12:47:57.761Z",
  "embeddingModel": null,
  "passages": [
   {
@@ -120,7 +120,7 @@
   {
    "id": "repo:crystall-ball:0",
    "title": "Crystal Ball (GitHub) — part 1",
-   "text": "Crystal Ball is a public GitHub repository (https://github.com/jontabiendo/crystall-ball).\nLanguages: Python.\nLast updated: 2026-12-16.\n\nCrystal Ball\n\nPrice forecasting with calibrated uncertainty. The first domain is flight fares: pick a route and a\ndeparture date, and Crystal Ball shows the most likely fare for every booking day from 60 days out to\nthe day before. Each fare comes with a range (50/80/90%) that is calibrated to hold up on future data.\n\nHow it works\n\nraw CSV ──ingest──▶ clean Parquet ──train──▶ models/flights/ ──▶ FastAPI ──▶ React + Plotly\n(Polars, streamed)                (LightGBM quantiles      (loads once,      (range band, confidence\n                                   + conformal calibration) predicts in ms)   slider, accuracy panel)",
+   "text": "Crystal Ball is a public GitHub repository (https://github.com/jontabiendo/crystall-ball).\nLanguages: Python, TypeScript, CSS, Makefile, Dockerfile, HTML.\nLast updated: 2026-12-16.\n\nCrystal Ball\n\nPrice forecasting with calibrated uncertainty. The first domain is flight fares: pick a route and a\ndeparture date, and Crystal Ball shows the most likely fare for every booking day from 60 days out to\nthe day before. Each fare comes with a range (50/80/90%) that is calibrated to hold up on future data.\n\nHow it works\n\nraw CSV ──ingest──▶ clean Parquet ──train──▶ models/flights/ ──▶ FastAPI ──▶ React + Plotly\n(Polars, streamed)                (LightGBM quantiles      (loads once,      (range band, confidence\n                                   + conformal calibration) predicts in ms)   slider, accuracy panel)",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "none",
    "source": "github"
@@ -176,7 +176,7 @@
   {
    "id": "repo:clone-tft-helper:0",
    "title": "TFT Helper (GitHub)",
-   "text": "TFT Helper is a public GitHub repository (https://github.com/jontabiendo/clone-tft-helper).\nLanguages: JavaScript.\nLast updated: 2026-12-14.\n\nclone-tft-helper",
+   "text": "TFT Helper is a public GitHub repository (https://github.com/jontabiendo/clone-tft-helper).\nLanguages: JavaScript, CSS, HTML, Pug.\nLast updated: 2026-12-14.\n\nclone-tft-helper",
    "url": "https://github.com/jontabiendo/clone-tft-helper",
    "section": "tft-helper",
    "source": "github"
@@ -184,7 +184,7 @@
   {
    "id": "repo:tft-helper:0",
    "title": "TFT Helper (first version) (GitHub) — part 1",
-   "text": "TFT Helper (first version) is a public GitHub repository (https://github.com/jontabiendo/tft-helper).\nLanguages: JavaScript.\nLast updated: 2025-01-15.\nThe first version of TFT Helper. The current version is clone-tft-helper, which is the one live on the portfolio.\n\ntft-helper\n\nDescription\n\nTFT Helper is a web-app designed to help players learn personal trends. Instead of looking at the performance of comps and augments, it will instead look at the personal performance of comps, champs and augments.\n\nIt will integrate with Riot Games' API to look at the player's games on the current patch and current set(current set but non-current patch games will have less weight) to identify strong and weak points of the player's style (i.e: low-cost reroll vs fast 8/9 comps)",
+   "text": "TFT Helper (first version) is a public GitHub repository (https://github.com/jontabiendo/tft-helper).\nLanguages: JavaScript, CSS, HTML, Pug.\nLast updated: 2025-01-15.\nThe first version of TFT Helper. The current version is clone-tft-helper, which is the one live on the portfolio.\n\ntft-helper\n\nDescription\n\nTFT Helper is a web-app designed to help players learn personal trends. Instead of looking at the performance of comps and augments, it will instead look at the personal performance of comps, champs and augments.\n\nIt will integrate with Riot Games' API to look at the player's games on the current patch and current set(current set but non-current patch games will have less weight) to identify strong and weak points of the player's style (i.e: low-cost reroll vs fast 8/9 comps)",
    "url": "https://github.com/jontabiendo/tft-helper",
    "section": "none",
    "source": "github"
@@ -200,7 +200,7 @@
   {
    "id": "repo:levelup-project:0",
    "title": "levelUp (GitHub) — part 1",
-   "text": "levelUp is a public GitHub repository (https://github.com/jontabiendo/levelup-project).\nLanguages: Python.\nLast updated: 2023-09-21.\n\nlevelUp\nhttps://levelup-lknw.onrender.com\n\nIntroduction\n\nlevelUp is a retro-aracade-style task management web-application designed to help individuals and teams organized on projects and tasks they need to complete. On levelUp, users can create multiple lists to keep track of different kinds of tasks. When viewing each lists, users can add new tasks to the list, edit existing tasks, mark tasks as complete or delete them. Tasks can be filtered by whether or not it's complete, allowing users to keep track of tasks they have already done and have yet to do. Its current functionality includes the following features:",
+   "text": "levelUp is a public GitHub repository (https://github.com/jontabiendo/levelup-project).\nLanguages: Python, CSS, HTML, Mako, Shell.\nLast updated: 2023-09-21.\n\nlevelUp\nhttps://levelup-lknw.onrender.com\n\nIntroduction\n\nlevelUp is a retro-aracade-style task management web-application designed to help individuals and teams organized on projects and tasks they need to complete. On levelUp, users can create multiple lists to keep track of different kinds of tasks. When viewing each lists, users can add new tasks to the list, edit existing tasks, mark tasks as complete or delete them. Tasks can be filtered by whether or not it's complete, allowing users to keep track of tasks they have already done and have yet to do. Its current functionality includes the following features:",
    "url": "https://github.com/jontabiendo/levelup-project",
    "section": "levelup",
    "source": "github"
@@ -240,7 +240,7 @@
   {
    "id": "repo:airbeenbee-project:0",
    "title": "airbee'n'bee (GitHub) — part 1",
-   "text": "airbee'n'bee is a public GitHub repository (https://github.com/jontabiendo/airbeenbee-project).\nLanguages: JavaScript.\nLast updated: 2023-08-22.\n\nairbee'n'bee\nhttps://appacademy-projects.onrender.com\n\n* airbee'n'bee is a clone website of AirBnb with basic functionality of creating spots and leaving reviews\n\nIntroduction\n\nIn this project I cloned basic layout and functionality of Airbnb.com's website. Its current functionality includes the following two features\n      * Creating, Reading, Updating and Deleting a single spot from the database along with its associated data\n      * Reading all spots and displaying them on the home page\n      * Creating, Reading and Deleting a single review from the database - adding and deleting image reviews will be implemented later on\n      * Logging in and signing up a user given valid data.",
+   "text": "airbee'n'bee is a public GitHub repository (https://github.com/jontabiendo/airbeenbee-project).\nLanguages: JavaScript, CSS, HTML.\nLast updated: 2023-08-22.\n\nairbee'n'bee\nhttps://appacademy-projects.onrender.com\n\n* airbee'n'bee is a clone website of AirBnb with basic functionality of creating spots and leaving reviews\n\nIntroduction\n\nIn this project I cloned basic layout and functionality of Airbnb.com's website. Its current functionality includes the following two features\n      * Creating, Reading, Updating and Deleting a single spot from the database along with its associated data\n      * Reading all spots and displaying them on the home page\n      * Creating, Reading and Deleting a single review from the database - adding and deleting image reviews will be implemented later on\n      * Logging in and signing up a user given valid data.",
    "url": "https://github.com/jontabiendo/airbeenbee-project",
    "section": "none",
    "source": "github"
@@ -272,7 +272,7 @@
   {
    "id": "repo:9DoorDungeon:0",
    "title": "9 Door Dungeon (original game-jam version) (GitHub)",
-   "text": "9 Door Dungeon (original game-jam version) is a public GitHub repository (https://github.com/jontabiendo/9DoorDungeon).\nLanguages: JavaScript.\nLast updated: 2024-09-17.\n\n9DoorDungeon",
+   "text": "9 Door Dungeon (original game-jam version) is a public GitHub repository (https://github.com/jontabiendo/9DoorDungeon).\nLanguages: JavaScript, HTML, CSS.\nLast updated: 2024-09-17.\n\n9DoorDungeon",
    "url": "https://github.com/jontabiendo/9DoorDungeon",
    "section": "9-door-dungeon",
    "source": "github"
@@ -288,7 +288,7 @@
   {
    "id": "repo:legends_arena_project:0",
    "title": "Legends Arena (GitHub)",
-   "text": "Legends Arena is a public GitHub repository (https://github.com/jontabiendo/legends_arena_project).\nLanguages: Python.\nLast updated: 2023-08-28.\nA Flask and React app. Its README is still template text, so details are best asked of Jonathan.",
+   "text": "Legends Arena is a public GitHub repository (https://github.com/jontabiendo/legends_arena_project).\nLanguages: Python, HTML, Mako, CSS, Shell.\nLast updated: 2023-08-28.\nA Flask and React app. Its README is still template text, so details are best asked of Jonathan.",
    "url": "https://github.com/jontabiendo/legends_arena_project",
    "section": "none",
    "source": "github"
