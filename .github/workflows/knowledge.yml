@@ -59,5 +59,9 @@ jobs:
   deploy:
     needs: build
     if: needs.build.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
