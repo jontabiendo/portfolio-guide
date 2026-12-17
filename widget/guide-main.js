@@ -140,6 +140,18 @@ export function mount({ root, api, foxBase, foxFiles }) {
   });
 
   // ---- guiding -----------------------------------------------------------
+  // The template fades articles in over about half a second; wait until the
+  // article is showing before scrolling to the card (give up after 3 seconds).
+  const whenOpen = (articleId, fn) => {
+    const started = Date.now();
+    const check = () => {
+      const article = document.getElementById(articleId);
+      const open = article && article.classList.contains('active') && article.getBoundingClientRect().height > 0;
+      if (open || Date.now() - started > 3000) setTimeout(fn, 100);
+      else setTimeout(check, 100);
+    };
+    check();
+  };
   const guideTo = (section) => {
     if (!parked() || window.innerWidth < 700) setOpen(false);
     const go = () => {
@@ -159,7 +171,7 @@ export function mount({ root, api, foxBase, foxFiles }) {
     };
     if (location.hash !== `#${section.article}`) {
       location.hash = section.article; // the Dimension template opens the article on hashchange
-      setTimeout(go, 750);
+      whenOpen(section.article, go);
     } else go();
   };
 
