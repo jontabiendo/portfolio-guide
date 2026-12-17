@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `npm run dev` (wrangler reads it; it is git-ignored).
+ANTHROPIC_API_KEY=your-key-here
+RATE_LIMIT_SALT=any-random-string

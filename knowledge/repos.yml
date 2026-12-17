@@ -1,0 +1,44 @@
+# Public GitHub repos the chat can talk about. The build script
+# (scripts/build-knowledge.mjs) pulls each repo's description, languages,
+# topics and README from the GitHub API. Private repos are skipped even if
+# listed here, so nothing private reaches the public knowledge file.
+#
+#   name:    repo name under github.com/jontabiendo
+#   section: guide target id from src/shared/sections.js, or none (talk-only)
+#   note:    optional short text used when the README says little
+repos:
+  - name: crystall-ball
+    title: Crystal Ball
+    section: none # becomes crystal-ball once its portfolio card is up
+  - name: clone-tft-helper
+    title: TFT Helper
+    section: tft-helper
+  - name: tft-helper
+    title: TFT Helper (first version)
+    section: none
+    note: The first version of TFT Helper. The current version is clone-tft-helper, which is the one live on the portfolio.
+  - name: levelup-project
+    title: levelUp
+    section: levelup
+  - name: airbeenbee-project
+    title: airbee'n'bee
+    section: none
+  - name: 9DoorDungeon
+    title: 9 Door Dungeon (original game-jam version)
+    section: 9-door-dungeon
+  - name: 9DoorDungeon-Play
+    title: 9 Door Dungeon (playable rebuild)
+    section: 9-door-dungeon
+  - name: legends_arena_project
+    title: Legends Arena
+    section: none
+    readme: false # the README is still the bootcamp starter text
+    note: A Flask and React app. Its README is still template text, so details are best asked of Jonathan.
+  - name: Data-Science-Notebook
+    title: Data Science Notebook
+    section: none
+    note: A Jupyter notebook of data science practice.
+  - name: Coursera-2.6-Assignment
+    title: Coursera assignment notebook
+    section: none
+    note: A Jupyter notebook from a Coursera course assignment.

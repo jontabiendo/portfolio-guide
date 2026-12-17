@@ -1,0 +1,33 @@
+{
+  "name": "portfolio-guide",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An \"Ask about my work\" chat assistant with a fox guide for jontabiendo.github.io, powered by Claude and a Cloudflare Worker.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "demo": "node scripts/serve.mjs",
+    "knowledge": "node scripts/build-knowledge.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "evals": "npx --yes promptfoo@0.128.0 eval -c evals/promptfooconfig.yaml",
+    "build:site": "node scripts/build-site.mjs",
+    "check": "node scripts/check-knowledge.mjs && vitest run",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "happy-dom": "^21.0.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.0.0",
+    "yaml": "^2.8.0"
+  }
+}

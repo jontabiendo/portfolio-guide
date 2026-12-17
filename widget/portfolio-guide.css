@@ -1,0 +1,166 @@
+/* Portfolio guide: chat panel, fox and on/off switch.
+   Every class starts with pg- so nothing clashes with the portfolio's own styles. */
+
+.pg-root {
+  --pg-bg: rgba(27, 31, 34, 0.96);
+  --pg-fg: #ffffff;
+  --pg-muted: rgba(255, 255, 255, 0.65);
+  --pg-line: rgba(255, 255, 255, 0.25);
+  --pg-accent: #f08a24;
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 10010;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  font-family: 'Source Sans Pro', system-ui, sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--pg-fg);
+}
+.pg-root[hidden] { display: none; }
+.pg-root *, .pg-root *::before, .pg-root *::after { box-sizing: border-box; }
+
+/* The template styles every button; reset ours. */
+.pg-root button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.pg-root button:focus-visible,
+.pg-root textarea:focus-visible,
+.pg-root a:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
+
+.pg-toggle {
+  order: 3;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--pg-line) !important;
+  background: var(--pg-bg) !important;
+  font-size: 0.8rem !important;
+  display: inline-flex !important;
+  align-items: center;
+}
+.pg-toggle[aria-pressed='true']::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--pg-accent);
+  margin-right: 0.45rem;
+}
+
+.pg-launcher {
+  order: 2;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.35rem 1rem 0.35rem 0.4rem !important;
+  border-radius: 999px;
+  background: var(--pg-bg) !important;
+  border: 1px solid var(--pg-line) !important;
+}
+.pg-launcher img { width: 36px; height: 36px; image-rendering: pixelated; }
+.pg-open .pg-launcher { display: none !important; }
+
+.pg-panel {
+  order: 1;
+  width: min(380px, calc(100vw - 2rem));
+  max-height: min(560px, calc(100vh - 6rem));
+  display: flex;
+  flex-direction: column;
+  background: var(--pg-bg);
+  border: 1px solid var(--pg-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.pg-panel[hidden] { display: none; }
+.pg-head { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem 0.25rem; }
+.pg-close { font-size: 1.5rem !important; line-height: 1; width: 44px; height: 44px; display: inline-flex !important; align-items: center; justify-content: center; margin-right: -0.6rem; }
+.pg-note { margin: 0 1rem 0.5rem; padding: 0; color: var(--pg-muted); font-size: 0.78rem; }
+.pg-log { flex: 1; overflow-y: auto; padding: 0.25rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.pg-msg { padding: 0.55rem 0.75rem; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
+.pg-user { align-self: flex-end; background: rgba(240, 138, 36, 0.25); }
+.pg-assistant { align-self: flex-start; background: rgba(255, 255, 255, 0.08); }
+.pg-error { color: #ffb4a8; }
+.pg-pending::after { content: '…'; animation: pg-blink 1s steps(2) infinite; }
+.pg-msg a, .pg-sources a { color: var(--pg-accent); border-bottom: 1px dotted currentColor; text-decoration: none; }
+.pg-extras { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; font-size: 0.85rem; }
+.pg-go {
+  min-height: 40px;
+  padding: 0 0.9rem !important;
+  border-radius: 999px;
+  background: var(--pg-accent) !important;
+  color: #1b1f22 !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center;
+}
+.pg-sources-label { color: var(--pg-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.pg-sources { list-style: none; margin: 0; padding: 0; }
+.pg-sources li { padding: 0; margin: 0 0 0.15rem; }
+.pg-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.5rem 1rem; }
+.pg-chips[hidden] { display: none; }
+.pg-chip { padding: 0.35rem 0.7rem !important; min-height: 36px; border: 1px solid var(--pg-line) !important; border-radius: 999px; font-size: 0.8rem !important; display: inline-flex !important; align-items: center; }
+.pg-form { display: flex; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--pg-line); }
+.pg-input {
+  flex: 1;
+  resize: none;
+  min-height: 44px;
+  max-height: 120px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--pg-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pg-fg);
+  font: inherit;
+}
+.pg-send { padding: 0 1rem !important; min-height: 44px; border-radius: 8px; background: var(--pg-accent) !important; color: #1b1f22 !important; font-weight: 600 !important; display: inline-flex !important; align-items: center; }
+.pg-send:disabled { opacity: 0.5; cursor: default; }
+
+/* The fox never catches clicks, so it can't get in the way of the page. */
+.pg-fox {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10009;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+.pg-fox-img { width: 100%; height: 100%; image-rendering: pixelated; }
+.pg-fox[data-mood='thinking'] .pg-fox-img { animation: pg-bob 1.2s ease-in-out infinite; }
+.pg-fox[data-mood='happy'] .pg-fox-img { animation: pg-hop 0.6s ease-out 2; }
+.pg-fox-parked { transition: transform 0.4s ease; }
+.pg-off ~ .pg-fox { display: none; }
+
+.pg-highlight { outline: 3px solid #f08a24; outline-offset: 6px; border-radius: 4px; transition: outline-color 0.3s; }
+
+@keyframes pg-bob { 50% { transform: translateY(-4px); } }
+@keyframes pg-hop { 40% { transform: translateY(-10px); } }
+@keyframes pg-blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-fox, .pg-fox-parked, .pg-fox-img { animation: none !important; transition: none !important; }
+  .pg-pending::after { animation: none; }
+}
+@media (max-width: 480px) {
+  .pg-root { right: 0.5rem; bottom: 0.5rem; left: 0.5rem; }
+  .pg-panel { width: 100%; max-height: calc(100vh - 5rem); }
+  .pg-fox { width: 48px; height: 48px; }
+}
+@media print {
+  .pg-root, .pg-fox { display: none !important; }
+}

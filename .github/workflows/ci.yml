@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the knowledge file (no private details, valid sections)
+        run: node scripts/check-knowledge.mjs
+      - name: Unit tests
+        run: npm test
+      - name: Bundle the Worker (no upload)
+        run: npx wrangler deploy --dry-run --outdir /tmp/worker-build
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Build the Pages site
+        run: npm run build:site
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests (on/off switch, guiding, reduced motion, phone)
+        run: npm run e2e
+        env:
+          CI: 'true'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7
+
+  evals:
+    # Calls Claude (about 35 short requests, well under a cent), so it only runs
+    # on pull requests or by hand, and only once the ANTHROPIC_API_KEY secret exists.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        if: env.ANTHROPIC_API_KEY != ''
+      - uses: actions/setup-node@v5
+        if: env.ANTHROPIC_API_KEY != ''
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: env.ANTHROPIC_API_KEY != ''
+      - name: Answer-quality evals
+        if: env.ANTHROPIC_API_KEY != ''
+        run: npm run evals -- --no-cache
+      - name: Skipped
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "Add the ANTHROPIC_API_KEY repository secret to run the evals."

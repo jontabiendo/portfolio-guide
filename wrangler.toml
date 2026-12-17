@@ -1,0 +1,28 @@
+# Cloudflare Worker that holds the Anthropic API key for the portfolio chat.
+# See README.md "Your setup steps" before the first deploy.
+name = "portfolio-guide"
+main = "src/worker/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Your off switch: set to "false" and redeploy (or edit it in the Cloudflare
+# dashboard) to turn the chat off for every visitor. The widget then hides.
+CHAT_ENABLED = "true"
+ALLOWED_ORIGINS = "https://jontabiendo.github.io,http://localhost:4173"
+PER_VISITOR_DAILY = "20"
+SITEWIDE_DAILY = "400"
+
+# Workers AI, used to embed each question with bge-small-en-v1.5 (free daily allowance).
+[ai]
+binding = "AI"
+
+# Daily message counts. Create it once with:
+#   npx wrangler kv namespace create RATE_LIMITS
+# then paste the id it prints below and uncomment these lines.
+# [[kv_namespaces]]
+# binding = "RATE_LIMITS"
+# id = "paste-the-id-here"
+
+[observability]
+enabled = true
