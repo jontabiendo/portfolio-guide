@@ -58,7 +58,7 @@ export async function runChat({ client, knowledge, messages, embed, send, log = 
   if (final.stop_reason !== 'max_tokens') {
     const call = (final.content ?? []).find((b) => b.type === 'tool_use' && b.name === 'guide_visitor');
     const section = checkSectionId(call?.input?.section_id);
-    if (section) guide = { id: section.id, label: section.label, article: section.article, card: section.card ?? null };
+    if (section) guide = { id: section.id, label: section.label, path: section.path, heading: section.heading ?? null };
   }
   if (guide) send('guide', guide);
 

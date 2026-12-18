@@ -79,8 +79,8 @@ export async function handle(request, env, ctx, deps) {
   if (!limit.ok) {
     const msg =
       limit.reason === 'visitor'
-        ? "You've reached today's message limit. Thanks for chatting! The Contact section has other ways to reach Jonathan."
-        : 'The chat is resting for today. The Contact section has other ways to reach Jonathan.';
+        ? "You've reached today's message limit. Thanks for chatting! The Contact page has other ways to reach Jonathan."
+        : 'The chat is resting for today. The Contact page has other ways to reach Jonathan.';
     return json({ error: msg }, 429, cors);
   }
 

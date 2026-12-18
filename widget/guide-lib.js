@@ -80,3 +80,24 @@ export function trimHistory(history, max = 8) {
   while (out.length && out[0].role !== 'user') out.shift();
   return out;
 }
+
+/**
+ * Returns the path when it is a plain site-relative page address such as
+ * "/work/muv-magazine/", or null for anything else (full URLs, "//host",
+ * "javascript:", query strings, dots). The guide only ever navigates to these.
+ * @param {unknown} path
+ * @returns {string | null}
+ */
+export function safePath(path) {
+  if (typeof path !== 'string') return null;
+  return /^\/(?:[A-Za-z0-9_-]+\/)*$/.test(path) ? path : null;
+}
+
+/** True when two page paths name the same page ("/work" = "/work/" = "/work/index.html"). */
+export function samePath(a, b) {
+  const norm = (p) => {
+    const out = String(p).replace(/\/index\.html$/, '/');
+    return out.endsWith('/') ? out : `${out}/`;
+  };
+  return norm(a) === norm(b);
+}

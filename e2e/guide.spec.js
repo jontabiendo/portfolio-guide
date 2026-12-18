@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const API = 'http://localhost:8787';
 
 /** Fakes the Worker so the tests never call Claude. */
-async function fakeApi(page, { enabled = true } = {}) {
+async function fakeApi(page, { enabled = true, guide = { id: 'muv-magazine', label: 'MUV Magazine', path: '/demo/', heading: 'MUV Magazine' } } = {}) {
   const calls = [];
   await page.route(`${API}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -12,7 +12,7 @@ async function fakeApi(page, { enabled = true } = {}) {
     const events = [
       ['delta', { text: 'MUV Magazine is a fitness magazine site. ' }],
       ['delta', { text: 'See https://muv-magazine-web.onrender.com and https://evil.example' }],
-      ['guide', { id: 'muv-magazine', label: 'MUV Magazine', article: 'projects', card: 'muv-magazine' }],
+      ['guide', guide],
       ['sources', [{ title: 'MUV Magazine', url: 'https://muv-magazine-web.onrender.com' }]],
       ['done', {}],
     ];
@@ -69,9 +69,21 @@ test('an answer streams in, links only trusted sites, and "Show me" guides to th
   await expect(answer.getByRole('link')).toHaveAttribute('href', 'https://muv-magazine-web.onrender.com');
 
   await page.getByRole('button', { name: 'Show me MUV Magazine' }).click();
-  await expect(page).toHaveURL(/#projects$/);
-  await expect(page.locator('#muv-magazine')).toHaveClass(/pg-highlight/);
-  await expect(page.locator('#muv-magazine')).toBeInViewport();
+  const card = page.locator('li', { has: page.getByRole('heading', { name: /^MUV Magazine/ }) });
+  await expect(card).toHaveClass(/pg-highlight/);
+  await expect(card).toBeInViewport();
+});
+
+test('"Show me" opens another page and highlights it there', async ({ page }) => {
+  await fakeApi(page, { guide: { id: 'crystal-ball', label: 'Crystal Ball', path: '/demo/crystal-ball/', heading: null } });
+  await page.goto('/demo/');
+  await page.locator('.pg-launcher').click();
+  await page.getByRole('textbox', { name: 'Your question' }).fill('What is Crystal Ball?');
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await page.getByRole('button', { name: 'Show me Crystal Ball' }).click();
+  await expect(page).toHaveURL(/\/demo\/crystal-ball\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Crystal Ball' })).toHaveClass(/pg-highlight/);
 });
 
 test('the fox stays parked when the visitor prefers less motion', async ({ page }) => {

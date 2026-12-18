@@ -16,7 +16,7 @@ describe('runChat', () => {
     const text = events.filter((e) => e.event === 'delta').map((e) => e.data.text).join('');
     expect(text).toBe('Jonathan built MUV Magazine.');
     const guide = events.find((e) => e.event === 'guide');
-    expect(guide.data).toEqual({ id: 'muv-magazine', label: 'MUV Magazine', article: 'projects', card: 'muv-magazine' });
+    expect(guide.data).toEqual({ id: 'muv-magazine', label: 'MUV Magazine', path: '/work/muv-magazine/', heading: null });
     expect(events.find((e) => e.event === 'sources').data[0].url).toBe('https://muv-magazine-web.onrender.com');
     expect(events.at(-1).event).toBe('done');
   });
@@ -37,8 +37,8 @@ describe('runChat', () => {
     expect(events.find((e) => e.event === 'guide')).toBeUndefined();
   });
 
-  it('sends no guide for "none" or a card that is not live yet', async () => {
-    for (const id of ['none', 'crystal-ball']) {
+  it('sends no guide for "none" or an id that is no longer on the site', async () => {
+    for (const id of ['none', 'skills', 'games']) {
       const { events } = await run({ toolInput: { section_id: id } });
       expect(events.find((e) => e.event === 'guide')).toBeUndefined();
     }

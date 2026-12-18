@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createSSEParser, isTrustedLink, splitLinks, ease, trimHistory } from '../widget/guide-lib.js';
+import { createSSEParser, isTrustedLink, splitLinks, ease, trimHistory, safePath, samePath } from '../widget/guide-lib.js';
 
 describe('widget helpers', () => {
   it('parses server-sent events split across chunks', () => {
@@ -39,5 +39,27 @@ describe('widget helpers', () => {
     const odd = trimHistory(h, 7); // would start with an answer, so that one is dropped
     expect(odd[0].role).toBe('user');
     expect(odd).toHaveLength(6);
+  });
+});
+
+describe('safePath', () => {
+  it('accepts site-relative page addresses', () => {
+    expect(safePath('/')).toBe('/');
+    expect(safePath('/work/')).toBe('/work/');
+    expect(safePath('/work/9-door-dungeon/')).toBe('/work/9-door-dungeon/');
+  });
+
+  it('rejects anything that could leave the site or run code', () => {
+    for (const bad of ['//evil.example/', 'https://evil.example/', 'javascript:alert(1)', '/work/../x/', '/work/?a=1', '/work', 'work/', '', null, 42]) {
+      expect(safePath(bad)).toBeNull();
+    }
+  });
+});
+
+describe('samePath', () => {
+  it('treats a missing trailing slash and index.html as the same page', () => {
+    expect(samePath('/work', '/work/')).toBe(true);
+    expect(samePath('/work/index.html', '/work/')).toBe(true);
+    expect(samePath('/work/', '/work/muv-magazine/')).toBe(false);
   });
 });

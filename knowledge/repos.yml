@@ -9,7 +9,7 @@
 repos:
   - name: crystall-ball
     title: Crystal Ball
-    section: none # becomes crystal-ball once its portfolio card is up
+    section: crystal-ball
   - name: clone-tft-helper
     title: TFT Helper
     section: tft-helper
@@ -22,7 +22,7 @@ repos:
     section: levelup
   - name: airbeenbee-project
     title: airbee'n'bee
-    section: none
+    section: airbeenbee
   - name: 9DoorDungeon
     title: 9 Door Dungeon (original game-jam version)
     section: 9-door-dungeon

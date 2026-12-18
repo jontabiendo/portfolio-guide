@@ -44,9 +44,9 @@
   {
    "id": "page:airbeenbee:0",
    "title": "airbee'n'bee",
-   "text": "airbee'n'bee is an Airbnb clone where users can sign up, log in, browse spots, leave reviews, and create and manage their own spots. It is not live right now, so there is nothing to open on the portfolio page; the code is on GitHub.\n\nTechnologies: JavaScript, React, Redux, CSS, Express on Node.js, Sequelize, PostgreSQL and AWS.\n\nFrom his resume: Jonathan built a Node.js server with RESTful endpoints for the front end's requests, used front-end and back-end authentication with React Router so users can only change their own spots and reviews, and connected the back end to AWS S3 for media storage, secured with AWS IAM.\n\nPlanned features: booking, editing and cancelling reservations, Google Maps search by location, and messaging between guests and spot owners.",
+   "text": "airbee'n'bee is an Airbnb clone where users can sign up, log in, browse spots, leave reviews, and create and manage their own spots. It is not live right now, but it is listed on the portfolio's Work page and the code is on GitHub.\n\nTechnologies: JavaScript, React, Redux, CSS, Express on Node.js, Sequelize, PostgreSQL and AWS.\n\nFrom his resume: Jonathan built a Node.js server with RESTful endpoints for the front end's requests, used front-end and back-end authentication with React Router so users can only change their own spots and reviews, and connected the back end to AWS S3 for media storage, secured with AWS IAM.\n\nPlanned features: booking, editing and cancelling reservations, Google Maps search by location, and messaging between guests and spot owners.",
    "url": "https://github.com/jontabiendo/airbeenbee-project",
-   "section": "none",
+   "section": "airbeenbee",
    "source": "write-up"
   },
   {
@@ -121,8 +121,8 @@
   {
    "id": "page:skills:0",
    "title": "Skills",
-   "text": "Skills listed on Jonathan's portfolio: HTML5, CSS3, JavaScript, Python, React, Redux, PostgreSQL, AWS and Git.\n\nFrom his resume:\n- Languages: JavaScript, Python, SQL, HTML, CSS\n- Frameworks and tools: React, Redux, Express, Flask, Sequelize, SQLAlchemy, PostgreSQL, AWS, Git\n- Practices: pair programming, test-driven development (TDD), object-oriented programming (OOP) and Scrum\n\nRecent projects also use Vite, Django, Wagtail, Cloudflare R2, Phaser, Unity with C#, and, for the Crystal Ball project, Python machine learning tools described in its README.",
-   "section": "skills",
+   "text": "Skills Jonathan lists: HTML5, CSS3, JavaScript, Python, React, Redux, PostgreSQL, AWS and Git.\n\nFrom his resume:\n- Languages: JavaScript, Python, SQL, HTML, CSS\n- Frameworks and tools: React, Redux, Express, Flask, Sequelize, SQLAlchemy, PostgreSQL, AWS, Git\n- Practices: pair programming, test-driven development (TDD), object-oriented programming (OOP) and Scrum\n\nRecent projects also use Vite, Django, Wagtail, Cloudflare R2, Phaser, Unity with C#, and, for the Crystal Ball project, Python machine learning tools described in its README.",
+   "section": "none",
    "source": "write-up"
   },
   {
@@ -146,7 +146,7 @@
    "title": "Crystal Ball (GitHub) — part 1",
    "text": "Crystal Ball is a public GitHub repository (https://github.com/jontabiendo/crystall-ball).\nLanguages: Python, TypeScript, CSS, Makefile, Dockerfile, HTML.\nLast updated: 2026-12-16.\n\nCrystal Ball\n\nPrice forecasting with calibrated uncertainty. The first domain is flight fares: pick a route and a\ndeparture date, and Crystal Ball shows the most likely fare for every booking day from 60 days out to\nthe day before. Each fare comes with a range (50/80/90%) that is calibrated to hold up on future data.\n\nHow it works\n\nraw CSV ──ingest──▶ clean Parquet ──train──▶ models/flights/ ──▶ FastAPI ──▶ React + Plotly\n(Polars, streamed)                (LightGBM quantiles      (loads once,      (range band, confidence\n                                   + conformal calibration) predicts in ms)   slider, accuracy panel)",
    "url": "https://github.com/jontabiendo/crystall-ball",
-   "section": "none",
+   "section": "crystal-ball",
    "source": "github"
   },
   {
@@ -154,7 +154,7 @@
    "title": "Crystal Ball (GitHub) — part 2",
    "text": "- Quantile regression. One LightGBM model each for the 5th, 10th, 25th, 50th, 75th, 90th and\n  95th percentiles. Predicted quantiles are sorted per row so they can never cross.\n- Conformal calibration (CQR). A held-out calibration window measures how often real fares fall\n  outside each raw range, and each range is widened just enough that an \"80% range\" contains about\n  80% of fares.\n- Adaptive recalibration (ACI). Fares drift with the season, so one fixed widening goes stale.\n  Training walks the test period one search day at a time, recalibrating each day on the previous\n  7 days of fares. Adaptive Conformal Inference (Gibbs & Candès, 2021) nudges the target level up\n  after a day with too many misses and down after too few. The app serves the widening from where\n  that walk ends.\n- Honest evaluation. The data is split by search date: train on the past, then calibrate and",
    "url": "https://github.com/jontabiendo/crystall-ball",
-   "section": "none",
+   "section": "crystal-ball",
    "source": "github"
   },
   {
@@ -162,7 +162,7 @@
    "title": "Crystal Ball (GitHub) — part 3",
    "text": "test on later searches. The UI reports the test error and the coverage actually achieved.\n- Built for large data. Ingestion is lazy and streamed with Polars (`sink_parquet`), and training\n  hash-samples rows without loading the full file. The ~30 GB Kaggle file never has to fit in RAM.\n\nQuick start\n\nmake setup          # venv + pip + npm install\nmake synth train    # simulated data in the Kaggle schema, then train (~30s)\nmake api            # terminal 1 → http://localhost:8000/docs\nmake web            # terminal 2 → http://localhost:5173\nmake check          # pytest + TypeScript typecheck\n\nWith Docker only\n\nmake docker-train   # synthetic data + training inside the pipeline container\nmake up             # api + nginx-served web → http://localhost:8080\nmake down",
    "url": "https://github.com/jontabiendo/crystall-ball",
-   "section": "none",
+   "section": "crystal-ball",
    "source": "github"
   },
   {
@@ -170,7 +170,7 @@
    "title": "Crystal Ball (GitHub) — part 4",
    "text": "`docker compose` runs three services: `api` (FastAPI, with `./models` mounted read-only), `web`\n(built React app served by nginx, which forwards `/api` to the API) and `pipeline` (the same Python\nimage, run on demand, writing to `./data` and `./models` as your user).\n\nUsing the real data\n\n1. Get `itineraries.csv` from the Kaggle \"Flight Prices\" dataset (dilwong; Expedia, 2022): either\n   `make download` (needs Kaggle auth: `.venv/bin/kaggle auth login`) or a manual download copied to\n   `data/flights/raw/`. On WSL, copy it off `/mnt/c` first; reading from the Windows drive is slow.\n2. `make ingest-kaggle` (or `make ingest CSV=/path/to/itineraries.csv`)\n3. `make train` (samples 2M rows by default; set `MAX_ROWS=…` to change)",
    "url": "https://github.com/jontabiendo/crystall-ball",
-   "section": "none",
+   "section": "crystal-ball",
    "source": "github"
   },
   {
@@ -178,7 +178,7 @@
    "title": "Crystal Ball (GitHub) — part 5",
    "text": "Only all-coach itineraries are kept, since the model has no cabin-class feature yet. Missing\ndistances (Spirit never reports them) are filled with the route's median distance.\n\nResults on the Kaggle data\n\n| | |\n|---|---|\n| Raw file | 31 GB CSV, 82.1M rows → 81.9M coach itineraries |\n| Ingest | 23 s, 2.7 GB peak memory → 414 MB Parquet |\n| Coverage | 235 routes, 14 airlines, searches 2022-04-16 → 2022-10-05 (171 days) |\n| Training | 2M-row sample: 1.4M train / 0.3M calibrate / 0.3M test, split by search date |\n| Error (test) | MAE $71, 23% (median fare $268) |\n| Range coverage (test, adaptive) | 50% → 49.8%, 80% → 80.0%, 90% → 90.0% |\n| Range coverage (test, fixed calibration) | 50% → 46.2%, 80% → 77.1%, 90% → 87.4% |\n| Avg. range width (adaptive vs fixed) | 50%: $103 vs $95 · 80%: $200 vs $189 · 90%: $260 vs $243 |",
    "url": "https://github.com/jontabiendo/crystall-ball",
-   "section": "none",
+   "section": "crystal-ball",
    "source": "github"
   },
   {
@@ -186,7 +186,7 @@
    "title": "Crystal Ball (GitHub) — part 6",
    "text": "The test period (searches from September 10 into October, for flights into the November holidays)\ndrifts away from the calibration window, and coverage under one fixed widening slips week by week\n(80% range: 78.0% in the first test week, 75.4% by October). Split conformal guarantees coverage\nonly when future data looks like the calibration data. Recalibrating daily with ACI holds every\nlevel on target, at the cost of ranges 6–8% wider. Options tried on the same model\n(`--window`, `--gamma` on `pipeline train`):\n\n| Calibration | 50% | 80% | 90% |\n|---|---|---|---|\n| Fixed (split conformal) | 46.2% | 77.1% | 87.4% |\n| Fixed, time-weighted (3-day half-life) | 47.1% | 77.6% | 88.1% |\n| Rolling 7-day window (`--gamma 0`) | 49.2% | 79.3% | 89.5% |\n| Rolling 7-day window + ACI, γ=0.05 (default) | 49.8% | 80.0% | 90.0% |",
    "url": "https://github.com/jontabiendo/crystall-ball",
-   "section": "none",
+   "section": "crystal-ball",
    "source": "github"
   },
   {
@@ -194,7 +194,7 @@
    "title": "Crystal Ball (GitHub) — part 7",
    "text": "Not every route follows the textbook booking curve. Boston → SFO nonstop flights in August 2022\ngot cheaper close to departure in the raw data (median $529 when booked 46–60 days out vs. $330\nin the last week), and the model reproduces that.\n\nLayout\n\nTo add another price domain (hotels, cars, …), add `crystalball/domains//` with its own ingest\nand features. The modeling layer is domain-agnostic.\n\nRoadmap\n\n- [ ] \"Buy now or wait\": a classifier for P(fare drops > $X within N days)\n- [x] Adaptive conformal calibration to hold coverage under drift\n- [ ] Cabin class as a feature (currently coach only)\n- [ ] Fan chart showing all confidence levels at once\n- [ ] MLflow experiment tracking; compare model variants\n- [ ] Small CSV uploads in the UI (size-capped) for user-supplied fares\n- [ ] Deploy (front end: Vercel/GitHub Pages, API: Fly.io/Render, data: Cloudflare R2)",
    "url": "https://github.com/jontabiendo/crystall-ball",
-   "section": "none",
+   "section": "crystal-ball",
    "source": "github"
   },
   {
@@ -266,7 +266,7 @@
    "title": "airbee'n'bee (GitHub) — part 1",
    "text": "airbee'n'bee is a public GitHub repository (https://github.com/jontabiendo/airbeenbee-project).\nLanguages: JavaScript, CSS, HTML.\nLast updated: 2023-08-22.\n\nairbee'n'bee\nhttps://appacademy-projects.onrender.com\n\n* airbee'n'bee is a clone website of AirBnb with basic functionality of creating spots and leaving reviews\n\nIntroduction\n\nIn this project I cloned basic layout and functionality of Airbnb.com's website. Its current functionality includes the following two features\n      * Creating, Reading, Updating and Deleting a single spot from the database along with its associated data\n      * Reading all spots and displaying them on the home page\n      * Creating, Reading and Deleting a single review from the database - adding and deleting image reviews will be implemented later on\n      * Logging in and signing up a user given valid data.",
    "url": "https://github.com/jontabiendo/airbeenbee-project",
-   "section": "none",
+   "section": "airbeenbee",
    "source": "github"
   },
   {
@@ -274,7 +274,7 @@
    "title": "airbee'n'bee (GitHub) — part 2",
    "text": "-------------------------------------------------------------------------------------------------------------------------\n\nAuthorization/Access\n\nSimilar to AirBnb, it's extremely important to limit access of logged in and non-logged in users. This adds security to the web-app by ensuring only certain people can make certain interactions with our website. airbee'n'bee currently has the following user limitations:\n\nLogged in users\n\nairbee-n'bee is available for anyone to browse, an account is not required. However, if any user wants to interact with the web-app, they must sign up and be signed in to do so.\n\nA logged-in user CAN:\n* View all spots and their associated data\n* Create a new spot\n* Update and delete all spots they own/created\n* Post a single review to a spot they don't own\n* Delete reviews they created",
    "url": "https://github.com/jontabiendo/airbeenbee-project",
-   "section": "none",
+   "section": "airbeenbee",
    "source": "github"
   },
   {
@@ -282,7 +282,7 @@
    "title": "airbee'n'bee (GitHub) — part 3",
    "text": "A logged-in user CANNOT:\n* See login or signup options\n* Delete reviews or spots of other users\n\nNon-logged-in users\nA non-logged-in user CAN:\n* View all spots and their associated data\n* Create a new user\n* Sign in as a demo/guest\n\nA non-logged-in user CANNOT:\n* Create a spot\n* Post reviews to a spot\n\n-------------------------------------------------------------------------------------------------------------------\n\nTechnologies used:\nThis project uses a PERN stack\n\n### Backend: \n   * Sequelize\n   * Express\n\n### Frontend:\n   * React\n   * Redux\n   * CSS\n   * FontAwesome\n   * Google Fonts\n\n------------------------------------------------------------------------------------------------------------------\n\nLaunching the full application locally:\nRunning the backend server:\n* From the root directory in the terminal\n* cd into the /backend folder\n* Run \"npm start\" to boot the backend server",
    "url": "https://github.com/jontabiendo/airbeenbee-project",
-   "section": "none",
+   "section": "airbeenbee",
    "source": "github"
   },
   {
@@ -290,7 +290,7 @@
    "title": "airbee'n'bee (GitHub) — part 4",
    "text": "Running the frontend server:\n* From the root directory in a different terminal\n* cd into the /frontend folder\n* Run \"npm start\" to boot the frontend server and launch the website\n\n-------------------------------------------------------------------------------------------------------------------\n\nImages:",
    "url": "https://github.com/jontabiendo/airbeenbee-project",
-   "section": "none",
+   "section": "airbeenbee",
    "source": "github"
   },
   {

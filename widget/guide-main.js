@@ -1,7 +1,7 @@
 // The chat panel and the fox. Loaded by portfolio-guide.js only while the
 // guide is switched on; unmount() removes everything it added.
 
-import { createSSEParser, splitLinks, ease, trimHistory } from './guide-lib.js';
+import { createSSEParser, splitLinks, ease, trimHistory, safePath, samePath } from './guide-lib.js';
 
 const SUGGESTIONS = [
   'What has Jonathan built?',
@@ -140,40 +140,65 @@ export function mount({ root, api, foxBase, foxFiles }) {
   });
 
   // ---- guiding -----------------------------------------------------------
-  // The template fades articles in over about half a second; wait until the
-  // article is showing before scrolling to the card (give up after 3 seconds).
-  const whenOpen = (articleId, fn) => {
-    const started = Date.now();
-    const check = () => {
-      const article = document.getElementById(articleId);
-      const open = article && article.classList.contains('active') && article.getBoundingClientRect().height > 0;
-      if (open || Date.now() - started > 3000) setTimeout(fn, 100);
-      else setTimeout(check, 100);
-    };
-    check();
+  // Each guide target names a page (path) and, for items on a list page, the
+  // start of the item's heading. On the right page the widget scrolls to the
+  // item and highlights it. On another page it saves the target for a moment
+  // and loads that page; the widget there picks it up on mount.
+  const PENDING_KEY = 'pg-guide';
+  const findTarget = (heading) => {
+    const main = document.querySelector('main') ?? document.body;
+    if (heading) {
+      const want = heading.toLowerCase();
+      const hit = [...main.querySelectorAll('h2, h3')].find((h) => h.textContent.trim().toLowerCase().startsWith(want));
+      if (hit) return hit.closest('li, article, section') ?? hit;
+    }
+    return main.querySelector('h1') ?? main;
+  };
+  const highlight = (heading) => {
+    const node = findTarget(heading);
+    if (!node) return;
+    node.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
+    node.classList.add('pg-highlight');
+    setTimeout(() => node.classList.remove('pg-highlight'), 2600);
+    pinned = node;
+    setMood('happy');
+    if (parked()) startLoop();
+    setTimeout(() => {
+      pinned = null;
+      setMood('idle');
+      if (parked()) startLoop();
+    }, 4000);
   };
   const guideTo = (section) => {
-    if (!parked() || window.innerWidth < 700) setOpen(false);
-    const go = () => {
-      const node = (section.card && document.getElementById(section.card)) || document.getElementById(section.article);
-      if (!node) return;
-      node.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
-      node.classList.add('pg-highlight');
-      setTimeout(() => node.classList.remove('pg-highlight'), 2600);
-      pinned = node;
-      setMood('happy');
-      if (parked()) startLoop();
-      setTimeout(() => {
-        pinned = null;
-        setMood('idle');
-        if (parked()) startLoop();
-      }, 4000);
-    };
-    if (location.hash !== `#${section.article}`) {
-      location.hash = section.article; // the Dimension template opens the article on hashchange
-      whenOpen(section.article, go);
-    } else go();
+    const path = safePath(section?.path);
+    if (!path) return;
+    const heading = typeof section.heading === 'string' ? section.heading : null;
+    if (samePath(location.pathname, path)) {
+      if (!parked() || window.innerWidth < 700) setOpen(false);
+      highlight(heading);
+      return;
+    }
+    try {
+      sessionStorage.setItem(PENDING_KEY, JSON.stringify({ path, heading, at: Date.now() }));
+    } catch {
+      // storage blocked: the visitor still lands on the right page
+    }
+    location.assign(path);
   };
+  // Finish a guide that started on another page (only if it is fresh and for this page).
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    if (raw) {
+      sessionStorage.removeItem(PENDING_KEY);
+      const pending = JSON.parse(raw);
+      const path = safePath(pending?.path);
+      if (path && samePath(location.pathname, path) && Date.now() - Number(pending.at) < 30_000) {
+        setTimeout(() => highlight(typeof pending.heading === 'string' ? pending.heading : null), 300);
+      }
+    }
+  } catch {
+    // ignore unreadable storage
+  }
 
   // ---- asking ------------------------------------------------------------
   let history = [];

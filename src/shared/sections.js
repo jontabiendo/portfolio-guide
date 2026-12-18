@@ -2,31 +2,34 @@
 // visitor to. The model may only pick an id from this list (the tool schema
 // uses it as an enum) and the Worker checks the id again before sending it on.
 //
-// The portfolio is built on the HTML5 UP "Dimension" template: each top-level
-// section is an <article> that opens when the URL hash names it (#projects).
-// A "card" id points at a project heading inside one of those articles; the
-// widget opens the article first, then scrolls to the card.
+// The portfolio is a multi-page Astro site. Each entry names the page it lives
+// on (path, always a site-relative address ending in "/"). A "heading" picks
+// one item on that page: the widget finds the h2 or h3 inside <main> whose
+// text starts with it and highlights that item. Without a heading the widget
+// highlights the page's main heading.
 //
-// live: false keeps an entry out of the model's choices until its card is on
-// the page (Crystal Ball's card is planned but not up yet).
+// When the target is on another page the widget saves it for a moment and
+// loads that page; the widget on the new page finishes the highlight.
+//
+// live: false keeps an entry out of the model's choices while it has no place
+// on the site yet. Every entry is live today.
 
-/** @typedef {{ id: string, label: string, article: string, card?: string, live: boolean }} Section */
+/** @typedef {{ id: string, label: string, path: string, heading?: string, live: boolean }} Section */
 
 /** @type {Section[]} */
 export const SECTIONS = [
-  { id: 'about', label: 'About', article: 'about', live: true },
-  { id: 'skills', label: 'Skills', article: 'skills', live: true },
-  { id: 'projects', label: 'Projects', article: 'projects', live: true },
-  { id: 'games', label: 'Games', article: 'games', live: true },
-  { id: 'resume', label: 'Resume', article: 'resume', live: true },
-  { id: 'contact', label: 'Contact', article: 'contact', live: true },
-  { id: 'muv-magazine', label: 'MUV Magazine', article: 'projects', card: 'muv-magazine', live: true },
-  { id: 'tft-helper', label: 'TFT Helper', article: 'projects', card: 'tft-helper', live: true },
-  { id: 'epiceats', label: 'EpicEats', article: 'projects', card: 'epiceats', live: true },
-  { id: 'levelup', label: 'levelUp', article: 'projects', card: 'levelup', live: true },
-  { id: 'crystal-ball', label: 'Crystal Ball', article: 'projects', card: 'crystal-ball', live: false },
-  { id: '9-door-dungeon', label: '9 Door Dungeon', article: 'games', card: '9-door-dungeon', live: true },
-  { id: 'cuckooclimb', label: 'CuckooClimb', article: 'games', card: 'cuckooclimb', live: true },
+  { id: 'about', label: 'About', path: '/about/', live: true },
+  { id: 'projects', label: 'All projects', path: '/work/', live: true },
+  { id: 'resume', label: 'Resume', path: '/resume/', live: true },
+  { id: 'contact', label: 'Contact', path: '/contact/', live: true },
+  { id: 'muv-magazine', label: 'MUV Magazine', path: '/work/muv-magazine/', live: true },
+  { id: 'crystal-ball', label: 'Crystal Ball', path: '/work/crystal-ball/', live: true },
+  { id: '9-door-dungeon', label: '9 Door Dungeon', path: '/work/9-door-dungeon/', live: true },
+  { id: 'tft-helper', label: 'TFT Helper', path: '/work/', heading: 'TFT Helper', live: true },
+  { id: 'epiceats', label: 'EpicEats', path: '/work/', heading: 'EpicEats', live: true },
+  { id: 'levelup', label: 'levelUp', path: '/work/', heading: 'levelUp', live: true },
+  { id: 'cuckooclimb', label: 'CuckooClimb', path: '/work/', heading: 'CuckooClimb', live: true },
+  { id: 'airbeenbee', label: "airbee'n'bee", path: '/work/', heading: "airbee'n'bee", live: true },
 ];
 
 /** Sentinel the model returns when nothing on the page fits (talk-only repos). */
