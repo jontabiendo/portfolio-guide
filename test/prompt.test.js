@@ -8,8 +8,9 @@ describe('prompt', () => {
 
   it('lists only live places and forbids claiming a degree', () => {
     const p = systemPrompt();
-    expect(p).toContain('muv-magazine');
-    expect(p).not.toContain('crystal-ball');
+    expect(p).toContain('muv-magazine: MUV Magazine (the /work/muv-magazine/ page)');
+    expect(p).toContain('crystal-ball');
+    expect(p).not.toMatch(/- skills:|- games:/); // not sections on the Pixel Quest site
     expect(p).toMatch(/never say Jonathan holds a degree/);
   });
 
