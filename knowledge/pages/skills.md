@@ -1,8 +1,8 @@
 ---
 title: Skills
-section: skills
+section: none
 ---
-Skills listed on Jonathan's portfolio: HTML5, CSS3, JavaScript, Python, React, Redux, PostgreSQL, AWS and Git.
+Skills Jonathan lists: HTML5, CSS3, JavaScript, Python, React, Redux, PostgreSQL, AWS and Git.
 
 From his resume:
 - Languages: JavaScript, Python, SQL, HTML, CSS

@@ -1,9 +1,9 @@
 ---
 title: airbee'n'bee
-section: none
+section: airbeenbee
 repo: airbeenbee-project
 ---
-airbee'n'bee is an Airbnb clone where users can sign up, log in, browse spots, leave reviews, and create and manage their own spots. It is not live right now, so there is nothing to open on the portfolio page; the code is on GitHub.
+airbee'n'bee is an Airbnb clone where users can sign up, log in, browse spots, leave reviews, and create and manage their own spots. It is not live right now, but it is listed on the portfolio's Work page and the code is on GitHub.
 
 Technologies: JavaScript, React, Redux, CSS, Express on Node.js, Sequelize, PostgreSQL and AWS.
 

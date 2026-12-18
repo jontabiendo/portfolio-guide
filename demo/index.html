@@ -5,50 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Portfolio guide demo</title>
     <style>
-      /* A stripped-down copy of the portfolio's layout: each section is an
-         <article> that opens when the URL hash names it, like the Dimension template. */
+      /* A stripped-down copy of the portfolio's Work page: a list of projects,
+         each an <li> with an <h3> title, inside <main>. */
       body { margin: 0; font-family: system-ui, sans-serif; background: #1b1f22; color: #fff; min-height: 100vh; }
       header { padding: 4rem 1rem 2rem; text-align: center; }
-      nav a { color: #fff; margin: 0 0.5rem; }
       main { max-width: 40rem; margin: 0 auto; padding: 0 1rem 8rem; }
-      article { display: none; padding: 2rem; border: 1px solid #444; border-radius: 6px; }
-      article.active { display: block; }
-      h4 { margin-top: 1.5rem; }
+      ul { list-style: none; padding: 0; }
+      li { padding: 1.5rem; margin: 0 0 1.5rem; border: 1px solid #444; border-radius: 6px; min-height: 12rem; }
+      .status { font-size: 0.8rem; margin-left: 0.5rem; opacity: 0.7; }
     </style>
   </head>
   <body>
-    <header>
-      <h1>Jonathan Tabiendo</h1>
-      <nav>
-        <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a>
-        <a href="#games">Games</a><a href="#resume">Resume</a><a href="#contact">Contact</a>
-      </nav>
-    </header>
-    <main>
-      <article id="about"><h2>About</h2><p>Full-stack developer.</p></article>
-      <article id="skills"><h2>Skills</h2><p>JavaScript, Python, React, Flask.</p></article>
-      <article id="projects">
-        <h2>Projects</h2>
-        <h4 id="muv-magazine">MUV Magazine</h4><p>Fitness magazine site.</p>
-        <h4 id="tft-helper">TFT Helper</h4><p>Teamfight Tactics stats.</p>
-        <h4 id="epiceats">EpicEats</h4><p>Restaurant reviews.</p>
-        <h4 id="levelup">levelUp</h4><p>Task and team tracker.</p>
-      </article>
-      <article id="games">
-        <h2>Games</h2>
-        <h4 id="9-door-dungeon">9 Door Dungeon</h4><p>Browser dungeon game.</p>
-        <h4 id="cuckooclimb">CuckooClimb</h4><p>Climbing game on itch.io.</p>
-      </article>
-      <article id="resume"><h2>Resume</h2></article>
-      <article id="contact"><h2>Contact</h2></article>
+    <header></header>
+    <main id="main">
+      <h1>Work</h1>
+      <ul>
+        <li class="item"><h3><a href="#">9 Door Dungeon</a><span class="status">Live</span></h3><p>Browser dungeon game.</p></li>
+        <li class="item"><h3><a href="#">Crystal Ball</a><span class="status">Live</span></h3><p>Flight fare predictions.</p></li>
+        <li class="item"><h3><a href="#">EpicEats</a><span class="status">Live</span></h3><p>Restaurant reviews.</p></li>
+        <li class="item"><h3><a href="#">TFT Helper</a><span class="status">Live</span></h3><p>Teamfight Tactics stats.</p></li>
+        <li class="item"><h3><a href="#">levelUp</a><span class="status">Live</span></h3><p>Task and team tracker.</p></li>
+        <li class="item"><h3><a href="#">CuckooClimb</a><span class="status">Live</span></h3><p>Climbing game on itch.io.</p></li>
+        <li class="item"><h3><a href="#">MUV Magazine</a><span class="status">In progress</span></h3><p>Community magazine site.</p></li>
+      </ul>
     </main>
-    <script>
-      const show = () => {
-        for (const a of document.querySelectorAll('article')) a.classList.toggle('active', '#' + a.id === location.hash);
-      };
-      addEventListener('hashchange', show);
-      show();
-    </script>
     <!-- Locally the API comes from this attribute; on GitHub Pages it comes from config.json. -->
     <script type="module" src="../widget/portfolio-guide.js" data-portfolio-guide-api="http://localhost:8787"></script>
   </body>

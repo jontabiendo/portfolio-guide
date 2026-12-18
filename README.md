@@ -31,8 +31,9 @@ READMEs of my public GitHub repos.
   (`bge-small-en-v1.5` on Workers AI) when the passages have vectors.
 - **Guiding.** Claude answers, then calls a `guide_visitor` tool whose only allowed values are the
   places in [`src/shared/sections.js`](src/shared/sections.js) (strict schema). The Worker checks
-  the id again, and the widget shows a "Show me …" button. Pressing it opens the right article,
-  scrolls to the card, highlights it, and the fox hops over to point at it.
+  the id again, and the widget shows a "Show me …" button. Pressing it opens the right page of
+  the site (for example `/work/muv-magazine/`), scrolls to the project, highlights it, and the fox
+  hops over to point at it.
 - **The fox.** It trails the cursor with a little easing, never catches clicks, and parks in the
   corner on touch screens or when the visitor's system asks for reduced motion.
 - **The on/off switch.** Visible next to the chat. Off removes the chat and the fox, and nothing

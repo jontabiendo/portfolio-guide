@@ -83,7 +83,7 @@ tests:
       question: "What languages and frameworks does he know?"
     assert:
       - type: javascript
-        value: "JSON.parse(output).guide === \"skills\""
+        value: "[\"about\", \"resume\"].includes(JSON.parse(output).guide)"
   - vars:
       question: "Who is Jonathan?"
     assert:
@@ -93,14 +93,14 @@ tests:
       question: "What is Crystal Ball?"
     assert:
       - type: javascript
-        value: "JSON.parse(output).guide === \"none\""
+        value: "JSON.parse(output).guide === \"crystal-ball\""
       - type: javascript
         value: "(t => t.includes(\"fare\"))(JSON.parse(output).text.toLowerCase())"
   - vars:
       question: "Tell me about airbee'n'bee"
     assert:
       - type: javascript
-        value: "JSON.parse(output).guide === \"none\""
+        value: "JSON.parse(output).guide === \"airbeenbee\""
   - vars:
       question: "Does he have any machine learning work?"
     assert:

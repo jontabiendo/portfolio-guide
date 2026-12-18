@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portfolio guide demo: a project page</title>
+    <style>
+      /* A second demo page, like one of the portfolio's case studies, so the
+         end-to-end tests can check that the guide moves between pages. */
+      body { margin: 0; font-family: system-ui, sans-serif; background: #1b1f22; color: #fff; min-height: 100vh; }
+      main { max-width: 40rem; margin: 0 auto; padding: 4rem 1rem 8rem; }
+    </style>
+  </head>
+  <body>
+    <main id="main">
+      <h1>Crystal Ball</h1>
+      <p>Flight fare predictions.</p>
+    </main>
+    <script type="module" src="../../widget/portfolio-guide.js" data-portfolio-guide-api="http://localhost:8787"></script>
+  </body>
+</html>
