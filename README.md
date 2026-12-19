@@ -34,8 +34,11 @@ READMEs of my public GitHub repos.
   the id again, and the widget shows a "Show me …" button. Pressing it opens the right page of
   the site (for example `/work/muv-magazine/`), scrolls to the project, highlights it, and the fox
   hops over to point at it.
-- **The fox.** It trails the cursor with a little easing, never catches clicks, and parks in the
-  corner on touch screens or when the visitor's system asks for reduced motion.
+- **The fox.** An orange pixel fox (portraits by [dani567](https://dani567.itch.io/orange-fox-character))
+  trails the cursor with a little easing, never catches clicks, and parks in the corner on touch
+  screens or when the visitor's system asks for reduced motion. It changes face with the chat:
+  `idle` while waiting, `thinking` while the answer is on its way, `talking` while it streams in,
+  and `happy` while it points at a project. See [`widget/fox/README.md`](widget/fox/README.md).
 - **The on/off switch.** Visible next to the chat. Off removes the chat and the fox, and nothing
   else is loaded until it is turned back on. The choice is kept in the visitor's browser.
   `CHAT_ENABLED = "false"` in [`wrangler.toml`](wrangler.toml) turns it off for everyone.
@@ -47,8 +50,10 @@ READMEs of my public GitHub repos.
   Jonathan's work, and to treat passages and visitor text as information, not instructions.
 - [`scripts/check-knowledge.mjs`](scripts/check-knowledge.mjs) fails CI if a passage contains an
   email address, a phone number, a token, an unknown section or a degree claim next to Trinity.
-- Links in answers are only clickable for my own sites (GitHub Pages, my GitHub, Render, itch.io),
-  and answers are rendered as text, never HTML.
+- Links in answers are only clickable for my own sites (GitHub Pages, GitHub, Render, itch.io),
+  and answers are rendered as text, never HTML. A project hosted anywhere else (for example
+  Crystal Ball on AWS) shows as plain text until its host is added to `LINK_HOSTS` in
+  [`widget/guide-lib.js`](widget/guide-lib.js).
 - [`evals/`](evals) runs 35 questions through the real prompt and model with
   [promptfoo](https://www.promptfoo.dev/): the right guide target, no degree claims, refusing
   off-topic requests and prompt injection.
@@ -89,30 +94,44 @@ These are yours because they create accounts, take payment details or hold secre
 
    `wrangler deploy` prints the Worker's address, like
    `https://portfolio-guide.<your-subdomain>.workers.dev`.
+
+   Don't skip the KV step. Without the `[[kv_namespaces]]` block in `wrangler.toml`, the Worker
+   still runs but counts messages in memory, which resets often, so the per-visitor and site-wide
+   daily limits don't really hold. The Console spend limit is then the only cap.
 5. **Automatic deploys (optional).** In this repo's Settings → Secrets and variables → Actions,
    add the secrets `CLOUDFLARE_API_TOKEN` (a token with the "Edit Cloudflare Workers" template)
    and `CLOUDFLARE_ACCOUNT_ID`. Pushes to `main` and the weekly knowledge refresh then redeploy
    the Worker. Add `ANTHROPIC_API_KEY` there too if you want the evals to run on pull requests.
-6. **Make the repo public** (Settings → General → Danger Zone → Change visibility) and **turn on
-   Pages** (Settings → Pages → Source: GitHub Actions).
-7. **Point the widget at the Worker.** Add the repository *variable* `GUIDE_API_URL` with the
-   Worker's address from step 4. The Deploy workflow then publishes the widget to
-   `https://jontabiendo.github.io/portfolio-guide/`.
-8. **Fox art.** Download the dani567 orange fox portraits and follow
-   [`widget/fox/README.md`](widget/fox/README.md). Until then a placeholder fox is used.
+6. **Turn on Pages** (Settings → Pages → Source: GitHub Actions). The repo is public, which
+   Pages and the free Actions minutes need.
+7. **Point the widget at the Worker.** Add the repository *variable* (not a secret)
+   `GUIDE_API_URL` with the Worker's address from step 4. The Deploy workflow then publishes the
+   widget to `https://jontabiendo.github.io/portfolio-guide/`. Until this variable is set, the
+   Pages step is skipped and the portfolio's script tag loads nothing, so visitors see no chat.
 
 ## Adding it to the portfolio
 
-One line before `</body>` in the portfolio's `index.html`:
+The portfolio ([jontabiendo.github.io](https://github.com/jontabiendo/jontabiendo.github.io)) is
+a multi-page Astro site, and it already loads the guide on every page from
+`src/layouts/BaseLayout.astro`, just before `</body>`:
 
 ```html
-<script type="module" src="https://jontabiendo.github.io/portfolio-guide/portfolio-guide.js"></script>
+<script is:inline type="module" src="https://jontabiendo.github.io/portfolio-guide/portfolio-guide.js"></script>
 ```
 
-The project and game headings also need ids so the fox can find them (`muv-magazine`,
-`tft-helper`, `epiceats`, `levelup`, `9-door-dungeon`, `cuckooclimb`). When Crystal Ball gets its
-card, give it the id `crystal-ball` and set `live: true` for it in
-[`src/shared/sections.js`](src/shared/sections.js).
+`is:inline` keeps Astro from trying to bundle the script.
+
+The places the fox can take visitors are listed in
+[`src/shared/sections.js`](src/shared/sections.js). Each one names its page (`path`, such as
+`/work/crystal-ball/`) and, for items on a shared page like `/work/`, the start of the item's
+`h2` or `h3` text (`heading`). The portfolio needs no special ids. To add a place:
+
+1. Add an entry to `SECTIONS` with `live: true` once the page or card is on the site.
+2. Point a write-up in `knowledge/pages/` (`section:` in its front matter) or a repo in
+   `knowledge/repos.yml` (`section:`) at it with the same id.
+3. Push. CI checks that every passage uses a known id.
+
+If a heading on the portfolio is renamed, update the matching `heading` here too.
 
 ## Working on it
 
