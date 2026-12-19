@@ -17,12 +17,10 @@ SITEWIDE_DAILY = "400"
 [ai]
 binding = "AI"
 
-# Daily message counts. Create it once with:
-#   npx wrangler kv namespace create RATE_LIMITS
-# then paste the id it prints below and uncomment these lines.
-# [[kv_namespaces]]
-# binding = "RATE_LIMITS"
-# id = "paste-the-id-here"
+# Daily message counts, kept in the RATE_LIMITS namespace in Jonathan's account.
+[[kv_namespaces]]
+binding = "RATE_LIMITS"
+id = "2e598d791b3846e4a445008438b0b58f"
 
 [observability]
 enabled = true
