@@ -5,19 +5,60 @@ pixel fox that follows the cursor and takes visitors to the right part of the po
 Answers come from Claude (Claude Haiku 5.5), grounded in my project write-ups, my resume and the
 READMEs of my public GitHub repos.
 
-[Try the demo page](https://jontabiendo.github.io/portfolio-guide/demo.html) (once it is deployed).
+[![CI](https://github.com/jontabiendo/portfolio-guide/actions/workflows/ci.yml/badge.svg)](https://github.com/jontabiendo/portfolio-guide/actions/workflows/ci.yml)
+[![Deploy](https://github.com/jontabiendo/portfolio-guide/actions/workflows/deploy.yml/badge.svg)](https://github.com/jontabiendo/portfolio-guide/actions/workflows/deploy.yml)
+
+**Live:** on [jontabiendo.github.io](https://jontabiendo.github.io/) (the "Ask about my work" button,
+once the chat server is set up) and on the [demo page](https://jontabiendo.github.io/portfolio-guide/demo.html).
+
+## Quick start (one command)
+
+```sh
+npm install && npm run demo    # demo page at http://localhost:4173/demo/
+```
+
+The demo page needs no API key; it shows the widget, the fox and the on/off switch. To get real
+answers locally, run the Worker too (`npm run dev`, see [Working on it](#working-on-it)).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Pages["GitHub Pages (static)"]
+        W["portfolio-guide.js<br/>chat panel, fox, on/off switch"]
+    end
+    subgraph CF["Cloudflare"]
+        WK["Worker<br/>origin + size checks, rate limits"]
+        KV[("KV<br/>daily message counts")]
+        KN[("knowledge.json<br/>bundled passages")]
+        AI["Workers AI<br/>embeddings"]
+    end
+    CL["Claude Haiku 5.5<br/>+ guide_visitor tool"]
+    GH["GitHub Action, weekly<br/>pages + public READMEs"]
+
+    W -->|"POST /chat"| WK
+    WK -->|"streamed answer (SSE)"| W
+    WK <--> KV
+    WK -->|"top 4 passages"| KN
+    WK <--> AI
+    WK <-->|"API key stays here"| CL
+    GH -->|"rebuilds + redeploys"| KN
+```
+
+## Trade-offs
+
+| I chose | Instead of | Why | What it costs |
+|---|---|---|---|
+| A small Cloudflare Worker in front of the API | Calling the API from the browser, or running a full server | The key never reaches the browser, it's free at this traffic, and it runs close to visitors | One more platform to set up, and Worker CPU and memory limits |
+| BM25 + embeddings over a bundled JSON file | A hosted vector database | No extra service or bill; the whole index ships with the Worker | Only suits a small corpus, and new content waits for the weekly rebuild |
+| Claude Haiku 5.5 | A larger model | About $0.0003 a message and quick replies, so a $5 cap goes a long way | Less nuance on open-ended questions |
+| A tool with a strict enum of places for guiding | Letting the model write links in its answer | The model can't invent a destination, and the Worker checks the id again | Every new page or project has to be added to `sections.js` |
+| Per-visitor and sitewide daily limits in KV, plus a $5 Console cap | The spend cap alone | Costs stay predictable, and one visitor can't use up the month | KV is eventually consistent, so the limits are approximate |
+| Rendering answers as text | Rendering Markdown or HTML | Nothing the model or a visitor writes can run as code on the page | Answers can't use rich formatting |
+| One plain-JavaScript script tag | A React or framework component | Drops into any site, the Astro portfolio included, with no build step there | DOM code written by hand |
+| Evals on the real model with promptfoo | Unit tests alone | Catches prompt regressions (wrong guide target, degree claims, injection) before they ship | About 35 paid API calls per run |
 
 ## How it works
-
-```
- portfolio page (GitHub Pages)            Cloudflare Worker                     Anthropic API
- ┌──────────────────────────────┐  POST   ┌──────────────────────────────┐      ┌──────────────┐
- │ portfolio-guide.js           │ /chat   │ checks origin, size, limits  │      │ Claude       │
- │  on/off switch (remembered)  ├────────►│ finds 4 passages (keywords + │─────►│ Haiku 5.5    │
- │  chat panel ◄── streamed text│◄────────┤ embeddings) in knowledge.json│◄─────│ + guide tool │
- │  fox ◄── "Show me" button    │  SSE    │ holds the API key (secret)   │      └──────────────┘
- └──────────────────────────────┘         └──────────────────────────────┘
-```
 
 - **The key stays on the server.** GitHub Pages can only serve static files, so a small Cloudflare
   Worker ([`src/worker/index.js`](src/worker/index.js)) holds the API key, checks every request
@@ -103,7 +144,8 @@ These are yours because they create accounts, take payment details or hold secre
 
 ## Adding it to the portfolio
 
-One line before `</body>` in the portfolio's `index.html`:
+The portfolio is an Astro site; the script tag sits just before `</body>` in its
+`src/layouts/BaseLayout.astro`, so every page gets it:
 
 ```html
 <script type="module" src="https://jontabiendo.github.io/portfolio-guide/portfolio-guide.js"></script>
