@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-12-17T23:32:46.499Z",
+ "builtAt": "2026-12-21T18:54:44.471Z",
  "embeddingModel": null,
  "passages": [
   {
@@ -144,7 +144,7 @@
   {
    "id": "repo:crystall-ball:0",
    "title": "Crystal Ball (GitHub) — part 1",
-   "text": "Crystal Ball is a public GitHub repository (https://github.com/jontabiendo/crystall-ball).\nLanguages: Python, TypeScript, CSS, Makefile, Dockerfile, HTML.\nLast updated: 2026-12-16.\n\nCrystal Ball\n\nPrice forecasting with calibrated uncertainty. The first domain is flight fares: pick a route and a\ndeparture date, and Crystal Ball shows the most likely fare for every booking day from 60 days out to\nthe day before. Each fare comes with a range (50/80/90%) that is calibrated to hold up on future data.\n\nHow it works\n\nraw CSV ──ingest──▶ clean Parquet ──train──▶ models/flights/ ──▶ FastAPI ──▶ React + Plotly\n(Polars, streamed)                (LightGBM quantiles      (loads once,      (range band, confidence\n                                   + conformal calibration) predicts in ms)   slider, accuracy panel)",
+   "text": "Crystal Ball is a public GitHub repository (https://github.com/jontabiendo/crystall-ball).\nLanguages: Python, TypeScript, CSS, Makefile, Dockerfile, HTML.\nLast updated: 2026-12-21.\n\nCrystal Ball\n\n[](https://github.com/jontabiendo/crystall-ball/actions/workflows/ci.yml)\n\nPrice forecasting with calibrated uncertainty. The first domain is flight fares: pick a route and a\ndeparture date, and Crystal Ball shows the most likely fare for every booking day from 60 days out to\nthe day before. Each fare comes with a range (50/80/90%) that is calibrated to hold up on future data.\n\nLive: not deployed yet. Run the whole stack locally with the one command below.\nPortfolio write-up: jontabiendo.github.io/work/crystal-ball\n\nQuick start (one command)\n\nNeeds Docker.\n\nmake demo           # simulated data + training in Docker, then the app → http://localhost:8080",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "crystal-ball",
    "source": "github"
@@ -152,7 +152,7 @@
   {
    "id": "repo:crystall-ball:1",
    "title": "Crystal Ball (GitHub) — part 2",
-   "text": "- Quantile regression. One LightGBM model each for the 5th, 10th, 25th, 50th, 75th, 90th and\n  95th percentiles. Predicted quantiles are sorted per row so they can never cross.\n- Conformal calibration (CQR). A held-out calibration window measures how often real fares fall\n  outside each raw range, and each range is widened just enough that an \"80% range\" contains about\n  80% of fares.\n- Adaptive recalibration (ACI). Fares drift with the season, so one fixed widening goes stale.\n  Training walks the test period one search day at a time, recalibrating each day on the previous\n  7 days of fares. Adaptive Conformal Inference (Gibbs & Candès, 2021) nudges the target level up\n  after a day with too many misses and down after too few. The app serves the widening from where\n  that walk ends.\n- Honest evaluation. The data is split by search date: train on the past, then calibrate and",
+   "text": "`make demo` runs `make docker-train` and then `make up`. Stop it with `make down`.\nTo work on the code without Docker, see Working on the code below.\n\nArchitecture\n\nThe pipeline runs offline; the API never trains per request, so predictions come back in\nmilliseconds. In Docker, nginx serves the React build and forwards `/api` to the API, so the browser\nonly ever talks to one address.\n\nTrade-offs",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "crystal-ball",
    "source": "github"
@@ -160,7 +160,7 @@
   {
    "id": "repo:crystall-ball:2",
    "title": "Crystal Ball (GitHub) — part 3",
-   "text": "test on later searches. The UI reports the test error and the coverage actually achieved.\n- Built for large data. Ingestion is lazy and streamed with Polars (`sink_parquet`), and training\n  hash-samples rows without loading the full file. The ~30 GB Kaggle file never has to fit in RAM.\n\nQuick start\n\nmake setup          # venv + pip + npm install\nmake synth train    # simulated data in the Kaggle schema, then train (~30s)\nmake api            # terminal 1 → http://localhost:8000/docs\nmake web            # terminal 2 → http://localhost:5173\nmake check          # pytest + TypeScript typecheck\n\nWith Docker only\n\nmake docker-train   # synthetic data + training inside the pipeline container\nmake up             # api + nginx-served web → http://localhost:8080\nmake down",
+   "text": "| I chose | Instead of | Why | What it costs |\n|---|---|---|---|\n| One LightGBM model per quantile | A single point-estimate model, or a Bayesian model | Gives a fare and a range, trains fast on millions of rows | Seven models to train; quantiles can cross, so each row's predictions are sorted |\n| Conformal calibration with daily adaptive recalibration (ACI) | Trusting the raw quantiles, or one fixed calibration | An \"80% range\" really holds about 80% of fares, even as prices drift with the season | Ranges are 6–8% wider than with fixed calibration |\n| Polars, lazy and streamed | pandas | The 31 GB file is cleaned in 23 s with 2.7 GB peak memory, on a laptop | A less familiar API, and some libraries still expect pandas |",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "crystal-ball",
    "source": "github"
@@ -168,7 +168,7 @@
   {
    "id": "repo:crystall-ball:3",
    "title": "Crystal Ball (GitHub) — part 4",
-   "text": "`docker compose` runs three services: `api` (FastAPI, with `./models` mounted read-only), `web`\n(built React app served by nginx, which forwards `/api` to the API) and `pipeline` (the same Python\nimage, run on demand, writing to `./data` and `./models` as your user).\n\nUsing the real data\n\n1. Get `itineraries.csv` from the Kaggle \"Flight Prices\" dataset (dilwong; Expedia, 2022): either\n   `make download` (needs Kaggle auth: `.venv/bin/kaggle auth login`) or a manual download copied to\n   `data/flights/raw/`. On WSL, copy it off `/mnt/c` first; reading from the Windows drive is slow.\n2. `make ingest-kaggle` (or `make ingest CSV=/path/to/itineraries.csv`)\n3. `make train` (samples 2M rows by default; set `MAX_ROWS=…` to change)",
+   "text": "| Splitting train/test by search date | A random split | Mirrors real use: train on the past, judge on later searches | The error looks worse than a random split would report, which is the point |\n| Training on a 2M-row hash sample | Training on all 82M rows | Training takes minutes instead of hours, and the sample is repeatable | Rare routes get fewer examples |\n| Models loaded once when the API starts | Loading per request, or a separate model server | Fast responses with one simple service | New models need an API restart |\n| A synthetic data generator in the Kaggle schema | Requiring the Kaggle download | Anyone can run the full pipeline in about 30 seconds | Its numbers aren't real fares; the results table below uses the real data |\n\nHow it works",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "crystal-ball",
    "source": "github"
@@ -176,7 +176,7 @@
   {
    "id": "repo:crystall-ball:4",
    "title": "Crystal Ball (GitHub) — part 5",
-   "text": "Only all-coach itineraries are kept, since the model has no cabin-class feature yet. Missing\ndistances (Spirit never reports them) are filled with the route's median distance.\n\nResults on the Kaggle data\n\n| | |\n|---|---|\n| Raw file | 31 GB CSV, 82.1M rows → 81.9M coach itineraries |\n| Ingest | 23 s, 2.7 GB peak memory → 414 MB Parquet |\n| Coverage | 235 routes, 14 airlines, searches 2022-04-16 → 2022-10-05 (171 days) |\n| Training | 2M-row sample: 1.4M train / 0.3M calibrate / 0.3M test, split by search date |\n| Error (test) | MAE $71, 23% (median fare $268) |\n| Range coverage (test, adaptive) | 50% → 49.8%, 80% → 80.0%, 90% → 90.0% |\n| Range coverage (test, fixed calibration) | 50% → 46.2%, 80% → 77.1%, 90% → 87.4% |\n| Avg. range width (adaptive vs fixed) | 50%: $103 vs $95 · 80%: $200 vs $189 · 90%: $260 vs $243 |",
+   "text": "- Quantile regression. One LightGBM model each for the 5th, 10th, 25th, 50th, 75th, 90th and\n  95th percentiles. Predicted quantiles are sorted per row so they can never cross.\n- Conformal calibration (CQR). A held-out calibration window measures how often real fares fall\n  outside each raw range, and each range is widened just enough that an \"80% range\" contains about\n  80% of fares.\n- Adaptive recalibration (ACI). Fares drift with the season, so one fixed widening goes stale.\n  Training walks the test period one search day at a time, recalibrating each day on the previous\n  7 days of fares. Adaptive Conformal Inference (Gibbs & Candès, 2021) nudges the target level up\n  after a day with too many misses and down after too few. The app serves the widening from where\n  that walk ends.\n- Honest evaluation. The data is split by search date: train on the past, then calibrate and",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "crystal-ball",
    "source": "github"
@@ -184,7 +184,7 @@
   {
    "id": "repo:crystall-ball:5",
    "title": "Crystal Ball (GitHub) — part 6",
-   "text": "The test period (searches from September 10 into October, for flights into the November holidays)\ndrifts away from the calibration window, and coverage under one fixed widening slips week by week\n(80% range: 78.0% in the first test week, 75.4% by October). Split conformal guarantees coverage\nonly when future data looks like the calibration data. Recalibrating daily with ACI holds every\nlevel on target, at the cost of ranges 6–8% wider. Options tried on the same model\n(`--window`, `--gamma` on `pipeline train`):\n\n| Calibration | 50% | 80% | 90% |\n|---|---|---|---|\n| Fixed (split conformal) | 46.2% | 77.1% | 87.4% |\n| Fixed, time-weighted (3-day half-life) | 47.1% | 77.6% | 88.1% |\n| Rolling 7-day window (`--gamma 0`) | 49.2% | 79.3% | 89.5% |\n| Rolling 7-day window + ACI, γ=0.05 (default) | 49.8% | 80.0% | 90.0% |",
+   "text": "test on later searches. The UI reports the test error and the coverage actually achieved.\n- Built for large data. Ingestion is lazy and streamed with Polars (`sink_parquet`), and training\n  hash-samples rows without loading the full file. The ~30 GB Kaggle file never has to fit in RAM.\n\nWorking on the code\n\nmake setup          # venv + pip + npm install\nmake synth train    # simulated data in the Kaggle schema, then train (~30s)\nmake api            # terminal 1 → http://localhost:8000/docs\nmake web            # terminal 2 → http://localhost:5173\nmake check          # pytest + TypeScript typecheck\n\nWith Docker only\n\nmake demo          # both steps below in one go\nmake docker-train   # synthetic data + training inside the pipeline container\nmake up             # api + nginx-served web → http://localhost:8080\nmake down",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "crystal-ball",
    "source": "github"
@@ -192,7 +192,31 @@
   {
    "id": "repo:crystall-ball:6",
    "title": "Crystal Ball (GitHub) — part 7",
-   "text": "Not every route follows the textbook booking curve. Boston → SFO nonstop flights in August 2022\ngot cheaper close to departure in the raw data (median $529 when booked 46–60 days out vs. $330\nin the last week), and the model reproduces that.\n\nLayout\n\nTo add another price domain (hotels, cars, …), add `crystalball/domains//` with its own ingest\nand features. The modeling layer is domain-agnostic.\n\nRoadmap\n\n- [ ] \"Buy now or wait\": a classifier for P(fare drops > $X within N days)\n- [x] Adaptive conformal calibration to hold coverage under drift\n- [ ] Cabin class as a feature (currently coach only)\n- [ ] Fan chart showing all confidence levels at once\n- [ ] MLflow experiment tracking; compare model variants\n- [ ] Small CSV uploads in the UI (size-capped) for user-supplied fares\n- [ ] Deploy (front end: Vercel/GitHub Pages, API: Fly.io/Render, data: Cloudflare R2)",
+   "text": "`docker compose` runs three services: `api` (FastAPI, with `./models` mounted read-only), `web`\n(built React app served by nginx, which forwards `/api` to the API) and `pipeline` (the same Python\nimage, run on demand, writing to `./data` and `./models` as your user).\n\nUsing the real data\n\n1. Get `itineraries.csv` from the Kaggle \"Flight Prices\" dataset (dilwong; Expedia, 2022): either\n   `make download` (needs Kaggle auth: `.venv/bin/kaggle auth login`) or a manual download copied to\n   `data/flights/raw/`. On WSL, copy it off `/mnt/c` first; reading from the Windows drive is slow.\n2. `make ingest-kaggle` (or `make ingest CSV=/path/to/itineraries.csv`)\n3. `make train` (samples 2M rows by default; set `MAX_ROWS=…` to change)",
+   "url": "https://github.com/jontabiendo/crystall-ball",
+   "section": "crystal-ball",
+   "source": "github"
+  },
+  {
+   "id": "repo:crystall-ball:7",
+   "title": "Crystal Ball (GitHub) — part 8",
+   "text": "Only all-coach itineraries are kept, since the model has no cabin-class feature yet. Missing\ndistances (Spirit never reports them) are filled with the route's median distance.\n\nResults on the Kaggle data\n\n| | |\n|---|---|\n| Raw file | 31 GB CSV, 82.1M rows → 81.9M coach itineraries |\n| Ingest | 23 s, 2.7 GB peak memory → 414 MB Parquet |\n| Coverage | 235 routes, 14 airlines, searches 2022-04-16 → 2022-10-05 (171 days) |\n| Training | 2M-row sample: 1.4M train / 0.3M calibrate / 0.3M test, split by search date |\n| Error (test) | MAE $71, 23% (median fare $268) |\n| Range coverage (test, adaptive) | 50% → 49.8%, 80% → 80.0%, 90% → 90.0% |\n| Range coverage (test, fixed calibration) | 50% → 46.2%, 80% → 77.1%, 90% → 87.4% |\n| Avg. range width (adaptive vs fixed) | 50%: $103 vs $95 · 80%: $200 vs $189 · 90%: $260 vs $243 |",
+   "url": "https://github.com/jontabiendo/crystall-ball",
+   "section": "crystal-ball",
+   "source": "github"
+  },
+  {
+   "id": "repo:crystall-ball:8",
+   "title": "Crystal Ball (GitHub) — part 9",
+   "text": "The test period (searches from September 10 into October, for flights into the November holidays)\ndrifts away from the calibration window, and coverage under one fixed widening slips week by week\n(80% range: 78.0% in the first test week, 75.4% by October). Split conformal guarantees coverage\nonly when future data looks like the calibration data. Recalibrating daily with ACI holds every\nlevel on target, at the cost of ranges 6–8% wider. Options tried on the same model\n(`--window`, `--gamma` on `pipeline train`):\n\n| Calibration | 50% | 80% | 90% |\n|---|---|---|---|\n| Fixed (split conformal) | 46.2% | 77.1% | 87.4% |\n| Fixed, time-weighted (3-day half-life) | 47.1% | 77.6% | 88.1% |\n| Rolling 7-day window (`--gamma 0`) | 49.2% | 79.3% | 89.5% |\n| Rolling 7-day window + ACI, γ=0.05 (default) | 49.8% | 80.0% | 90.0% |",
+   "url": "https://github.com/jontabiendo/crystall-ball",
+   "section": "crystal-ball",
+   "source": "github"
+  },
+  {
+   "id": "repo:crystall-ball:9",
+   "title": "Crystal Ball (GitHub) — part 10",
+   "text": "Not every route follows the textbook booking curve. Boston → SFO nonstop flights in August 2022\ngot cheaper close to departure in the raw data (median $529 when booked 46–60 days out vs. $330\nin the last week), and the model reproduces that.\n\nDeploying to AWS\n\nThe live app runs on AWS Lambda (API), S3 (front end) and Clou",
    "url": "https://github.com/jontabiendo/crystall-ball",
    "section": "crystal-ball",
    "source": "github"
@@ -200,7 +224,7 @@
   {
    "id": "repo:clone-tft-helper:0",
    "title": "TFT Helper (GitHub)",
-   "text": "TFT Helper is a public GitHub repository (https://github.com/jontabiendo/clone-tft-helper).\nLanguages: JavaScript, CSS, HTML, Pug.\nLast updated: 2026-12-14.\n\nclone-tft-helper",
+   "text": "TFT Helper is a public GitHub repository (https://github.com/jontabiendo/clone-tft-helper).\nLanguages: JavaScript, CSS, HTML, Pug.\nLast updated: 2026-12-20.\n\nclone-tft-helper",
    "url": "https://github.com/jontabiendo/clone-tft-helper",
    "section": "tft-helper",
    "source": "github"
@@ -224,7 +248,7 @@
   {
    "id": "repo:levelup-project:0",
    "title": "levelUp (GitHub) — part 1",
-   "text": "levelUp is a public GitHub repository (https://github.com/jontabiendo/levelup-project).\nLanguages: Python, CSS, HTML, Mako, Shell.\nLast updated: 2023-09-21.\n\nlevelUp\nhttps://levelup-lknw.onrender.com\n\nIntroduction\n\nlevelUp is a retro-aracade-style task management web-application designed to help individuals and teams organized on projects and tasks they need to complete. On levelUp, users can create multiple lists to keep track of different kinds of tasks. When viewing each lists, users can add new tasks to the list, edit existing tasks, mark tasks as complete or delete them. Tasks can be filtered by whether or not it's complete, allowing users to keep track of tasks they have already done and have yet to do. Its current functionality includes the following features:",
+   "text": "levelUp is a public GitHub repository (https://github.com/jontabiendo/levelup-project).\nLanguages: Python, CSS, HTML, Mako, Shell.\nLast updated: 2026-12-20.\n\nlevelUp\nhttps://levelup-lknw.onrender.com\n\nIntroduction\n\nlevelUp is a retro-aracade-style task management web-application designed to help individuals and teams organized on projects and tasks they need to complete. On levelUp, users can create multiple lists to keep track of different kinds of tasks. When viewing each lists, users can add new tasks to the list, edit existing tasks, mark tasks as complete or delete them. Tasks can be filtered by whether or not it's complete, allowing users to keep track of tasks they have already done and have yet to do. Its current functionality includes the following features:",
    "url": "https://github.com/jontabiendo/levelup-project",
    "section": "levelup",
    "source": "github"
@@ -264,7 +288,7 @@
   {
    "id": "repo:airbeenbee-project:0",
    "title": "airbee'n'bee (GitHub) — part 1",
-   "text": "airbee'n'bee is a public GitHub repository (https://github.com/jontabiendo/airbeenbee-project).\nLanguages: JavaScript, CSS, HTML.\nLast updated: 2023-08-22.\n\nairbee'n'bee\nhttps://appacademy-projects.onrender.com\n\n* airbee'n'bee is a clone website of AirBnb with basic functionality of creating spots and leaving reviews\n\nIntroduction\n\nIn this project I cloned basic layout and functionality of Airbnb.com's website. Its current functionality includes the following two features\n      * Creating, Reading, Updating and Deleting a single spot from the database along with its associated data\n      * Reading all spots and displaying them on the home page\n      * Creating, Reading and Deleting a single review from the database - adding and deleting image reviews will be implemented later on\n      * Logging in and signing up a user given valid data.",
+   "text": "airbee'n'bee is a public GitHub repository (https://github.com/jontabiendo/airbeenbee-project).\nLanguages: JavaScript, CSS, HTML.\nLast updated: 2026-12-20.\n\nairbee'n'bee\nhttps://appacademy-projects.onrender.com\n\n* airbee'n'bee is a clone website of AirBnb with basic functionality of creating spots and leaving reviews\n\nIntroduction\n\nIn this project I cloned basic layout and functionality of Airbnb.com's website. Its current functionality includes the following two features\n      * Creating, Reading, Updating and Deleting a single spot from the database along with its associated data\n      * Reading all spots and displaying them on the home page\n      * Creating, Reading and Deleting a single review from the database - adding and deleting image reviews will be implemented later on\n      * Logging in and signing up a user given valid data.",
    "url": "https://github.com/jontabiendo/airbeenbee-project",
    "section": "airbeenbee",
    "source": "github"
@@ -304,7 +328,7 @@
   {
    "id": "repo:9DoorDungeon-Play:0",
    "title": "9 Door Dungeon (playable rebuild) (GitHub)",
-   "text": "9 Door Dungeon (playable rebuild) is a public GitHub repository (https://github.com/jontabiendo/9DoorDungeon-Play).\nDescription: Playable build of the 9 Door Dungeon rebuild (built files only; source is private)\nLast updated: 2026-12-17.\n\n9DoorDungeon-Play\nPlayable build of the 9 Door Dungeon rebuild (built files only; source is private)",
+   "text": "9 Door Dungeon (playable rebuild) is a public GitHub repository (https://github.com/jontabiendo/9DoorDungeon-Play).\nDescription: Playable build of the 9 Door Dungeon rebuild (built files only; source is private)\nLast updated: 2026-12-20.\n\n9DoorDungeon-Play\nPlayable build of the 9 Door Dungeon rebuild (built files only; source is private)",
    "url": "https://github.com/jontabiendo/9DoorDungeon-Play",
    "section": "9-door-dungeon",
    "source": "github"
