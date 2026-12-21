@@ -7,12 +7,12 @@ transparent-background ones are used, one per mood, as listed in `widget/config.
 
 | File               | Pack file               | Mood       | When it shows                       |
 |--------------------|-------------------------|------------|-------------------------------------|
-| `fox-idle.png`     | `tansparent bg30.png`   | `idle`     | Following the cursor, waiting       |
+| `fox-idle.png`     | `tansparent bg30.png`   | `idle`     | Waiting in the corner               |
 | `fox-thinking.png` | `tansparent bg8.png`    | `thinking` | Waiting for the answer (glasses on) |
 | `fox-talking.png`  | `tansparent bg15.png`   | `talking`  | While the answer streams in         |
-| `fox-happy.png`    | `tansparent bg33.png`   | `happy`    | While pointing at a portfolio card  |
+| `fox-happy.png`    | `tansparent bg33.png`   | `happy`    | While highlighting a project        |
 
-The widget shows them at 64 px (48 px on phones) with smooth scaling, since the art is drawn
+The widget shows them at 72 px (60 px on phones) with smooth scaling, since the art is drawn
 at 140 px and pixel-perfect scaling would drop pixels unevenly.
 
 `placeholder.svg` is a simple fox made for this repo. It is used for any mood that

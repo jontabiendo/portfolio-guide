@@ -1,7 +1,7 @@
 # Portfolio guide
 
 An "Ask about my work" chat for [jontabiendo.github.io](https://jontabiendo.github.io/), with a
-pixel fox that follows the cursor and takes visitors to the right part of the portfolio.
+pixel fox that sits in the corner and takes visitors to the right part of the portfolio.
 Answers come from Claude (Claude Haiku 5.5), grounded in my project write-ups, my resume and the
 READMEs of my public GitHub repos.
 
@@ -32,15 +32,14 @@ READMEs of my public GitHub repos.
 - **Guiding.** Claude answers, then calls a `guide_visitor` tool whose only allowed values are the
   places in [`src/shared/sections.js`](src/shared/sections.js) (strict schema). The Worker checks
   the id again, and the widget shows a "Show me …" button. Pressing it opens the right page of
-  the site (for example `/work/muv-magazine/`), scrolls to the project, highlights it, and the fox
-  hops over to point at it.
+  the site (for example `/work/muv-magazine/`), scrolls to the project, and highlights it.
 - **The fox.** An orange pixel fox (portraits by [dani567](https://dani567.itch.io/orange-fox-character))
-  trails the cursor with a little easing, never catches clicks, and parks in the corner on touch
-  screens or when the visitor's system asks for reduced motion. It changes face with the chat:
+  sits in the bottom corner. While the chat is closed it has a speech bubble with three dots;
+  clicking it opens the chat. It changes face with the chat:
   `idle` while waiting, `thinking` while the answer is on its way, `talking` while it streams in,
   and `happy` while it points at a project. See [`widget/fox/README.md`](widget/fox/README.md).
-- **The on/off switch.** Visible next to the chat. Off removes the chat and the fox, and nothing
-  else is loaded until it is turned back on. The choice is kept in the visitor's browser.
+- **The on/off switch.** Inside the open chat. While it is off the fox stays (without its bubble),
+  the chat server is never contacted, and opening the chat offers to turn the guide back on. The choice is kept in the visitor's browser.
   `CHAT_ENABLED = "false"` in [`wrangler.toml`](wrangler.toml) turns it off for everyone.
 
 ## Keeping answers honest
@@ -88,7 +87,7 @@ These are yours because they create accounts, take payment details or hold secre
    npx wrangler login
    npx wrangler secret put ANTHROPIC_API_KEY     # paste the key from step 1
    npx wrangler secret put RATE_LIMIT_SALT       # any long random string
-   npx wrangler kv namespace create RATE_LIMITS  # paste the id into wrangler.toml and uncomment
+   npx wrangler kv namespace create RATE_LIMITS  # put the id it prints into wrangler.toml
    npx wrangler deploy
    ```
 

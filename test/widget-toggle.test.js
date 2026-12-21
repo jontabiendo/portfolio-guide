@@ -11,17 +11,19 @@ beforeEach(() => {
 });
 
 describe('on/off switch', () => {
-  it('remembers the choice and makes no requests while off', async () => {
-    const fetchSpy = vi.fn();
+  it('while off, asks to turn it back on and never contacts the chat server', async () => {
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ api: 'https://guide.example' })));
     vi.stubGlobal('fetch', fetchSpy);
     localStorage.setItem('portfolio-guide:enabled', 'off');
     const { start } = await import('../widget/portfolio-guide.js');
     const root = await start();
-    const toggle = root.querySelector('.pg-toggle');
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-    expect(toggle.textContent).toBe('Guide: off');
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(document.querySelector('.pg-fox')).toBeNull();
+    expect(root.hidden).toBe(false);
+    root.querySelector('.pg-launcher').click();
+    expect(root.querySelector('.pg-panel').hidden).toBe(false);
+    expect(root.querySelector('.pg-offview').hidden).toBe(false);
+    expect(root.querySelector('.pg-chatview').hidden).toBe(true);
+    expect(root.querySelector('.pg-toggle').getAttribute('aria-pressed')).toBe('false');
+    expect(fetchSpy.mock.calls.map(([u]) => String(u)).filter((u) => u.includes('guide.example'))).toEqual([]);
     vi.unstubAllGlobals();
   });
 

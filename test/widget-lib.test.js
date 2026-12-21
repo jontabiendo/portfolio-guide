@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createSSEParser, isTrustedLink, splitLinks, ease, trimHistory, safePath, samePath } from '../widget/guide-lib.js';
+import { createSSEParser, isTrustedLink, splitLinks, trimHistory, safePath, samePath } from '../widget/guide-lib.js';
 
 describe('widget helpers', () => {
   it('parses server-sent events split across chunks', () => {
@@ -27,10 +27,6 @@ describe('widget helpers', () => {
       { text: 'https://thezas.itch.io/cuckoo-climb', href: 'https://thezas.itch.io/cuckoo-climb' },
       { text: '. Or https://evil.example' },
     ]);
-  });
-
-  it('eases toward the target', () => {
-    expect(ease({ x: 0, y: 0 }, { x: 100, y: 50 }, 0.5)).toEqual({ x: 50, y: 25 });
   });
 
   it('trims history so it starts with the visitor', () => {

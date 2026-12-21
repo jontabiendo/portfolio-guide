@@ -1,7 +1,8 @@
-// The chat panel and the fox. Loaded by portfolio-guide.js only while the
-// guide is switched on; unmount() removes everything it added.
+// The fox in the corner and the chat panel it opens. The fox is the button: with
+// the chat closed it shows a speech bubble, and its face follows the chat
+// (idle, thinking, talking, happy). The on/off switch lives inside the panel.
 
-import { createSSEParser, splitLinks, ease, trimHistory, safePath, samePath } from './guide-lib.js';
+import { createSSEParser, splitLinks, trimHistory, safePath, samePath } from './guide-lib.js';
 
 const SUGGESTIONS = [
   'What has Jonathan built?',
@@ -20,124 +21,116 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-export function mount({ root, api, foxBase, foxFiles }) {
+/**
+ * @param {{ root: HTMLElement, api: string, foxBase: string, foxFiles?: Record<string, string>,
+ *   enabled: boolean, onToggle: (on: boolean) => Promise<boolean> }} opts
+ *   onToggle saves the choice; it resolves to false if the guide could not be turned on.
+ */
+export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
   const fox = { ...DEFAULT_FOX, ...(foxFiles ?? {}) };
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const noHover = window.matchMedia('(hover: none), (pointer: coarse)');
-  const cleanups = [];
-  const on = (target, type, fn, opts) => {
-    target.addEventListener(type, fn, opts);
-    cleanups.push(() => target.removeEventListener(type, fn, opts));
-  };
 
   // ---- fox -------------------------------------------------------------
-  const foxImg = el('img', { className: 'pg-fox-img', alt: '', src: foxBase + fox.idle, draggable: false });
-  const foxEl = el('div', { className: 'pg-fox' }, foxImg);
-  foxEl.setAttribute('aria-hidden', 'true');
-  document.body.append(foxEl);
-  cleanups.push(() => foxEl.remove());
-
-  const setMood = (mood) => {
-    foxImg.src = foxBase + (fox[mood] ?? fox.idle);
-    foxEl.dataset.mood = mood;
-  };
-
-  let pos = { x: window.innerWidth - 120, y: window.innerHeight - 140 };
-  let target = { ...pos };
-  let pinned = null; // element the fox is pointing at while guiding
-  let raf = 0;
-
-  const parked = () => noHover.matches || reducedMotion.matches;
-  const place = () => {
-    foxEl.style.transform = `translate3d(${Math.round(pos.x)}px, ${Math.round(pos.y)}px, 0)`;
-  };
-  const parkSpot = () => ({ x: window.innerWidth - 96, y: window.innerHeight - 150 });
-
-  const tick = () => {
-    if (pinned) {
-      const r = pinned.getBoundingClientRect();
-      target = { x: Math.min(r.right + 8, window.innerWidth - 72), y: Math.max(r.top - 8, 8) };
-    }
-    pos = ease(pos, target, 0.12);
-    place();
-    raf = requestAnimationFrame(tick);
-  };
-  const startLoop = () => {
-    cancelAnimationFrame(raf);
-    if (parked()) {
-      pos = pinned ? target : parkSpot();
-      place();
-      foxEl.classList.add('pg-fox-parked');
-      return;
-    }
-    foxEl.classList.remove('pg-fox-parked');
-    raf = requestAnimationFrame(tick);
-  };
-  on(window, 'pointermove', (e) => {
-    if (pinned || parked() || e.pointerType === 'touch') return;
-    // trail a little behind and to the side of the cursor, never under it
-    target = { x: Math.min(e.clientX + 24, window.innerWidth - 72), y: Math.min(e.clientY + 18, window.innerHeight - 72) };
-  });
-  on(window, 'resize', () => {
-    if (parked() && !pinned) startLoop();
-  });
-  for (const mq of [reducedMotion, noHover]) on(mq, 'change', startLoop);
-  cleanups.push(() => cancelAnimationFrame(raf));
-  startLoop();
-
-  // ---- chat panel --------------------------------------------------------
-  const launcher = el('button', { type: 'button', className: 'pg-launcher' }, el('img', { src: foxBase + fox.idle, alt: '' }), el('span', { textContent: 'Ask about my work' }));
+  const foxImg = el('img', { className: 'pg-fox-img', alt: '', draggable: false });
+  const dots = el('span', { className: 'pg-bubble' }, el('i'), el('i'), el('i'));
+  dots.setAttribute('aria-hidden', 'true');
+  const launcher = el('button', { type: 'button', className: 'pg-launcher' }, dots, foxImg);
   launcher.setAttribute('aria-expanded', 'false');
   launcher.setAttribute('aria-controls', 'pg-panel');
 
+  const setMood = (mood) => {
+    foxImg.src = foxBase + (fox[mood] ?? fox.idle);
+    launcher.dataset.mood = mood;
+  };
+  setMood('idle');
+
+  // ---- chat panel --------------------------------------------------------
   const log = el('div', { className: 'pg-log' });
   log.setAttribute('aria-live', 'polite');
   log.setAttribute('aria-relevant', 'additions text');
-  const input = el('textarea', { className: 'pg-input', rows: 1, maxLength: 600, placeholder: 'Ask about Jonathan’s projects…' });
+  const input = el('textarea', { className: 'pg-input', rows: 1, maxLength: 600, placeholder: 'Type a question…' });
   input.setAttribute('aria-label', 'Your question');
   const send = el('button', { type: 'submit', className: 'pg-send', textContent: 'Send' });
   const form = el('form', { className: 'pg-form' }, input, send);
   const close = el('button', { type: 'button', className: 'pg-close', textContent: '×' });
   close.setAttribute('aria-label', 'Close the chat');
   const chips = el('div', { className: 'pg-chips' }, ...SUGGESTIONS.map((q) => el('button', { type: 'button', className: 'pg-chip', textContent: q, onclick: () => ask(q) })));
-  const panel = el(
-    'section',
-    { className: 'pg-panel', id: 'pg-panel', hidden: true },
-    el('header', { className: 'pg-head' }, el('strong', { textContent: 'Ask about Jonathan’s work' }), close),
+  const toggle = el('button', { type: 'button', className: 'pg-toggle' });
+  const offText = el('p');
+  offText.setAttribute('role', 'status');
+  const turnOn = el('button', { type: 'button', className: 'pg-go', textContent: 'Turn the guide on' });
+  const offView = el('div', { className: 'pg-offview' }, offText, turnOn);
+  const chatView = el(
+    'div',
+    { className: 'pg-chatview' },
     el('p', { className: 'pg-note', textContent: 'An AI assistant (Claude) answers from Jonathan’s portfolio and public GitHub repos. It can be wrong, so check the linked project.' }),
     log,
     chips,
     form,
   );
+  const panel = el(
+    'section',
+    { className: 'pg-panel', id: 'pg-panel', hidden: true },
+    el('header', { className: 'pg-head' }, el('strong', { textContent: 'Ask about my work' }), toggle, close),
+    chatView,
+    offView,
+  );
   panel.setAttribute('aria-label', 'Chat about Jonathan’s work');
-  root.append(launcher, panel);
-  cleanups.push(() => {
-    launcher.remove();
-    panel.remove();
-  });
+  root.append(panel, launcher);
 
   const setOpen = (open) => {
     panel.hidden = !open;
     launcher.setAttribute('aria-expanded', String(open));
     root.classList.toggle('pg-open', open);
-    if (open) input.focus();
-    else launcher.focus();
+    const focus = open ? (enabled ? input : turnOn) : launcher;
+    focus.focus({ preventScroll: true });
   };
-  on(launcher, 'click', () => setOpen(panel.hidden));
-  on(close, 'click', () => setOpen(false));
-  on(panel, 'keydown', (e) => {
-    if (e.key === 'Escape') setOpen(false);
+  launcher.addEventListener('click', () => setOpen(panel.hidden));
+  close.addEventListener('click', () => setOpen(false));
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) setOpen(false);
   });
-  on(input, 'keydown', (e) => {
+  input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       form.requestSubmit();
     }
   });
-  on(form, 'submit', (e) => {
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
     ask(input.value);
   });
+
+  // ---- on/off switch -----------------------------------------------------
+  const renderEnabled = () => {
+    root.classList.toggle('pg-off', !enabled);
+    toggle.textContent = enabled ? 'Guide: on' : 'Guide: off';
+    toggle.setAttribute('aria-pressed', String(enabled));
+    launcher.setAttribute('aria-label', enabled ? 'Ask about my work' : 'Ask about my work (the guide is off)');
+    chatView.hidden = !enabled;
+    offView.hidden = enabled;
+    offText.textContent = 'The guide is off. Want to turn it back on and ask about my work?';
+  };
+  let switching = false;
+  const setEnabled = async (on) => {
+    if (switching) return;
+    switching = true;
+    try {
+      if (await onToggle(on)) {
+        enabled = on;
+        if (!on) controller?.abort();
+        renderEnabled();
+        if (!panel.hidden) (on ? input : turnOn).focus({ preventScroll: true });
+      } else {
+        offText.textContent = 'The guide isn’t available right now. Please try again later.';
+      }
+    } finally {
+      switching = false;
+    }
+  };
+  toggle.addEventListener('click', () => setEnabled(!enabled));
+  turnOn.addEventListener('click', () => setEnabled(true));
+  renderEnabled();
 
   // ---- guiding -----------------------------------------------------------
   // Each guide target names a page (path) and, for items on a list page, the
@@ -154,19 +147,17 @@ export function mount({ root, api, foxBase, foxFiles }) {
     }
     return main.querySelector('h1') ?? main;
   };
+  let happyTimer = 0;
   const highlight = (heading) => {
     const node = findTarget(heading);
     if (!node) return;
     node.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
     node.classList.add('pg-highlight');
     setTimeout(() => node.classList.remove('pg-highlight'), 2600);
-    pinned = node;
     setMood('happy');
-    if (parked()) startLoop();
-    setTimeout(() => {
-      pinned = null;
-      setMood('idle');
-      if (parked()) startLoop();
+    clearTimeout(happyTimer);
+    happyTimer = setTimeout(() => {
+      if (!controller) setMood('idle');
     }, 4000);
   };
   const guideTo = (section) => {
@@ -174,7 +165,7 @@ export function mount({ root, api, foxBase, foxFiles }) {
     if (!path) return;
     const heading = typeof section.heading === 'string' ? section.heading : null;
     if (samePath(location.pathname, path)) {
-      if (!parked() || window.innerWidth < 700) setOpen(false);
+      setOpen(false); // the panel could cover the item
       highlight(heading);
       return;
     }
@@ -277,14 +268,4 @@ export function mount({ root, api, foxBase, foxFiles }) {
       log.scrollTop = log.scrollHeight;
     }
   }
-
-  return {
-    unmount() {
-      controller?.abort();
-      for (const fn of cleanups.splice(0)) fn();
-      root.classList.remove('pg-open');
-    },
-    ask,
-    guideTo,
-  };
 }

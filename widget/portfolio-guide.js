@@ -2,8 +2,8 @@
 //
 //   <script type="module" src="https://jontabiendo.github.io/portfolio-guide/portfolio-guide.js"></script>
 //
-// It draws the on/off switch and, only while the guide is on, loads the chat
-// and the fox. While it is off it makes no network requests at all.
+// It puts the fox in the corner; clicking it opens the chat, which holds the
+// on/off switch. While the guide is off the chat server is never contacted.
 // The visitor's choice is kept in localStorage.
 
 const STORAGE_KEY = 'portfolio-guide:enabled';
@@ -67,56 +67,28 @@ export async function start() {
   // that reaches <body>; keep the guide's own clicks and keys to itself.
   for (const type of ['click', 'keyup']) root.addEventListener(type, (e) => e.stopPropagation());
 
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'pg-toggle';
-  root.append(toggle);
+  root.hidden = true; // until we know there is a chat to offer
   document.body.append(root);
 
-  let instance = null;
-  let busy = false;
+  const config = await loadConfig();
+  const enabled = readPreference();
+  // No chat server set up yet, or it is switched off for everyone: show nothing.
+  if (!config.api || (enabled && !(await chatAvailable(config.api)))) return root;
 
-  const render = (on) => {
-    toggle.setAttribute('aria-pressed', String(on));
-    toggle.textContent = on ? 'Guide: on' : 'Guide: off';
-    toggle.title = on ? 'Turn off the chat guide and the fox' : 'Turn on the chat guide and the fox';
-    root.classList.toggle('pg-off', !on);
-  };
-
-  const turnOn = async () => {
-    const config = await loadConfig();
-    if (!(await chatAvailable(config.api))) {
-      // No chat server set up yet, or it is switched off: show nothing at all.
-      root.hidden = true;
-      return;
-    }
-    root.hidden = false;
-    const { mount } = await import(new URL('guide-main.js', here).href);
-    instance = mount({ root, api: config.api, foxBase: new URL('fox/', here).href, foxFiles: config.fox });
-  };
-
-  const turnOff = () => {
-    instance?.unmount();
-    instance = null;
-  };
-
-  toggle.addEventListener('click', async () => {
-    if (busy) return;
-    busy = true;
-    const on = !readPreference();
-    writePreference(on);
-    render(on);
-    try {
-      if (on) await turnOn();
-      else turnOff();
-    } finally {
-      busy = false;
-    }
+  const { mount } = await import('./guide-main.js');
+  mount({
+    root,
+    api: config.api,
+    foxBase: new URL('fox/', here).href,
+    foxFiles: config.fox,
+    enabled,
+    async onToggle(on) {
+      if (on && !(await chatAvailable(config.api))) return false;
+      writePreference(on);
+      return true;
+    },
   });
-
-  const on = readPreference();
-  render(on);
-  if (on) await turnOn();
+  root.hidden = false;
   return root;
 }
 

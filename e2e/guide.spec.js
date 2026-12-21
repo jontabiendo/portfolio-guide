@@ -24,35 +24,47 @@ async function fakeApi(page, { enabled = true, guide = { id: 'muv-magazine', lab
   return calls;
 }
 
-test('the switch turns the chat and the fox off, and remembers it', async ({ page }) => {
+test('closed, there is only the fox and its bubble; the switch is inside the chat and is remembered', async ({ page }) => {
   const calls = await fakeApi(page);
   await page.goto('/demo/');
-  const toggle = page.getByRole('button', { name: /Guide: on/ });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.pg-launcher')).toBeVisible();
-  await expect(page.locator('.pg-fox')).toHaveCount(1);
+  const fox = page.locator('.pg-launcher');
+  await expect(fox).toBeVisible();
+  await expect(page.locator('.pg-bubble')).toBeVisible();
+  await expect(page.locator('.pg-toggle')).toBeHidden();
 
-  await toggle.click();
-  await expect(page.getByRole('button', { name: /Guide: off/ })).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('.pg-launcher')).toHaveCount(0);
-  await expect(page.locator('.pg-fox')).toHaveCount(0);
+  await fox.click();
+  await expect(page.locator('.pg-bubble')).toBeHidden();
+  await page.getByRole('button', { name: 'Guide: on' }).click();
+  await expect(page.getByText('The guide is off.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Your question' })).toBeHidden();
 
   calls.length = 0;
   await page.reload();
-  await expect(page.getByRole('button', { name: /Guide: off/ })).toBeVisible();
-  await expect(page.locator('.pg-fox')).toHaveCount(0);
-  await page.waitForTimeout(300);
-  expect(calls).toEqual([]); // nothing is loaded while the guide is off
+  await expect(fox).toBeVisible();
+  await expect(page.locator('.pg-bubble')).toBeHidden();
+  await fox.click();
+  await expect(page.getByText('The guide is off.')).toBeVisible();
+  expect(calls).toEqual([]); // the chat server is not contacted while the guide is off
 
-  await page.getByRole('button', { name: /Guide: off/ }).click();
-  await expect(page.locator('.pg-launcher')).toBeVisible();
+  await page.getByRole('button', { name: 'Turn the guide on' }).click();
+  await expect(page.getByRole('textbox', { name: 'Your question' })).toBeFocused();
+  await page.getByRole('button', { name: 'Close the chat' }).click();
+  await expect(page.locator('.pg-bubble')).toBeVisible();
+});
+
+test('turning it on explains when the chat is unavailable', async ({ page }) => {
+  await fakeApi(page, { enabled: false });
+  await page.addInitScript(() => localStorage.setItem('portfolio-guide:enabled', 'off'));
+  await page.goto('/demo/');
+  await page.locator('.pg-launcher').click();
+  await page.getByRole('button', { name: 'Turn the guide on' }).click();
+  await expect(page.getByText(/isn’t available right now/)).toBeVisible();
 });
 
 test('the guide stays hidden when the chat is switched off on the server', async ({ page }) => {
   await fakeApi(page, { enabled: false });
   await page.goto('/demo/');
   await expect(page.locator('.pg-root')).toBeHidden();
-  await expect(page.locator('.pg-fox')).toHaveCount(0);
 });
 
 test('an answer streams in, links only trusted sites, and "Show me" guides to the card', async ({ page }) => {
@@ -86,21 +98,29 @@ test('"Show me" opens another page and highlights it there', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1, name: 'Crystal Ball' })).toHaveClass(/pg-highlight/);
 });
 
-test('the fox stays parked when the visitor prefers less motion', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('the fox stays in the corner and changes mood while thinking', async ({ page }) => {
   await fakeApi(page);
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route(`${API}/chat`, async (route) => {
+    await held;
+    await route.fallback();
+  });
   await page.goto('/demo/');
-  const fox = page.locator('.pg-fox');
-  await expect(fox).toHaveClass(/pg-fox-parked/);
-  const before = await fox.evaluate((el) => el.style.transform);
+  const fox = page.locator('.pg-launcher');
+  const img = page.locator('.pg-fox-img');
+  await expect(img).toHaveAttribute('src', /fox-idle/);
+  const before = await img.boundingBox();
   await page.mouse.move(50, 50);
-  await page.mouse.move(300, 200);
-  await page.waitForTimeout(300);
-  expect(await fox.evaluate((el) => el.style.transform)).toBe(before);
-});
+  await page.mouse.move(300, 200, { steps: 5 });
+  await page.waitForTimeout(200);
+  expect(await img.boundingBox()).toEqual(before);
 
-test('the fox never blocks clicks on the page', async ({ page }) => {
-  await fakeApi(page);
-  await page.goto('/demo/');
-  await expect(page.locator('.pg-fox')).toHaveCSS('pointer-events', 'none');
+  await fox.click();
+  await page.getByRole('button', { name: 'What has Jonathan built?' }).click();
+  await expect(img).toHaveAttribute('src', /fox-thinking/);
+  await expect(img).toBeInViewport();
+  release();
+  await expect(page.locator('.pg-assistant')).toContainText('fitness magazine');
+  await expect(img).toHaveAttribute('src', /fox-idle/);
 });

@@ -69,11 +69,6 @@ export function splitLinks(text) {
   return parts;
 }
 
-/** One step of the fox's soft follow: move a fraction of the way to the target. */
-export function ease(current, target, factor = 0.12) {
-  return { x: current.x + (target.x - current.x) * factor, y: current.y + (target.y - current.y) * factor };
-}
-
 /** Conversation kept in the browser and sent with each question (trimmed to fit the Worker's limits). */
 export function trimHistory(history, max = 8) {
   const out = history.slice(-max);

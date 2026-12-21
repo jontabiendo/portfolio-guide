@@ -1,4 +1,4 @@
-/* Portfolio guide: chat panel, fox and on/off switch.
+/* Portfolio guide: the fox in the corner and the chat panel.
    Every class starts with pg- so nothing clashes with the portfolio's own styles. */
 
 .pg-root {
@@ -21,14 +21,18 @@
   letter-spacing: normal;
   text-transform: none;
   color: var(--pg-fg);
+  pointer-events: none; /* empty space around the fox stays clickable */
 }
+.pg-root > * { pointer-events: auto; }
 .pg-root[hidden] { display: none; }
 .pg-root *, .pg-root *::before, .pg-root *::after { box-sizing: border-box; }
 
-/* The template styles every button; reset ours. */
-.pg-root button {
+/* The page may style every button; reset ours. :where() keeps this weak enough
+   for the single-class rules below to win. */
+.pg-root :where(button) {
   all: unset;
   box-sizing: border-box;
+  pointer-events: auto;
   cursor: pointer;
   font: inherit;
   color: inherit;
@@ -37,45 +41,50 @@
 .pg-root textarea:focus-visible,
 .pg-root a:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
 
-.pg-toggle {
-  order: 3;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 0.9rem;
-  border-radius: 999px;
-  border: 1px solid var(--pg-line) !important;
-  background: var(--pg-bg) !important;
-  font-size: 0.8rem !important;
-  display: inline-flex !important;
-  align-items: center;
-}
-.pg-toggle[aria-pressed='true']::before {
-  content: '';
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--pg-accent);
-  margin-right: 0.45rem;
-}
-
+/* The fox, with a speech bubble while the chat is closed. */
 .pg-launcher {
-  order: 2;
   display: inline-flex !important;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 48px;
-  padding: 0.35rem 1rem 0.35rem 0.4rem !important;
-  border-radius: 999px;
-  background: var(--pg-bg) !important;
-  border: 1px solid var(--pg-line) !important;
+  align-items: flex-start;
+  gap: 0.6rem;
+  border-radius: 12px;
 }
-.pg-launcher img { width: 36px; height: 36px; image-rendering: auto; }
-.pg-open .pg-launcher { display: none !important; }
+.pg-fox-img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+.pg-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.pg-bubble::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  border: solid transparent;
+  border-width: 0 0 9px 9px;
+  border-left-color: #ffffff;
+}
+.pg-bubble i { width: 7px; height: 7px; border-radius: 50%; background: #1b1f22; }
+.pg-open .pg-bubble, .pg-off .pg-bubble { display: none; }
+.pg-off .pg-fox-img { opacity: 0.6; }
+.pg-launcher[data-mood='thinking'] .pg-fox-img { animation: pg-bob 1.2s ease-in-out infinite; }
+.pg-launcher[data-mood='happy'] .pg-fox-img { animation: pg-hop 0.6s ease-out 2; }
+.pg-launcher[data-mood='thinking'] .pg-bubble i { animation: pg-bob 1.2s ease-in-out infinite; }
+.pg-launcher[data-mood='thinking'] .pg-bubble i:nth-child(2) { animation-delay: 0.15s; }
+.pg-launcher[data-mood='thinking'] .pg-bubble i:nth-child(3) { animation-delay: 0.3s; }
 
 .pg-panel {
-  order: 1;
   width: min(380px, calc(100vw - 2rem));
-  max-height: min(560px, calc(100vh - 6rem));
+  max-height: min(560px, calc(100vh - 7.5rem));
   display: flex;
   flex-direction: column;
   background: var(--pg-bg);
@@ -85,7 +94,29 @@
   overflow: hidden;
 }
 .pg-panel[hidden] { display: none; }
-.pg-head { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem 0.25rem; }
+.pg-head { text-align: left; display: flex; align-items: center; gap: 0.25rem; padding: 0.75rem 1rem 0.25rem; }
+.pg-head strong { flex: 1; color: inherit; }
+.pg-toggle {
+  min-height: 44px;
+  padding: 0 0.5rem !important;
+  color: var(--pg-muted) !important;
+  font-size: 0.8rem !important;
+  display: inline-flex !important;
+  align-items: center;
+}
+.pg-toggle::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 1px solid var(--pg-muted);
+  margin-right: 0.4rem;
+}
+.pg-toggle[aria-pressed='true']::before { background: var(--pg-accent); border-color: var(--pg-accent); }
+.pg-chatview { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pg-chatview[hidden], .pg-offview[hidden] { display: none; }
+.pg-offview { padding: 0.5rem 1rem 1.25rem; }
+.pg-offview p { margin: 0 0 0.9rem; }
 .pg-close { font-size: 1.5rem !important; line-height: 1; width: 44px; height: 44px; display: inline-flex !important; align-items: center; justify-content: center; margin-right: -0.6rem; }
 .pg-note { margin: 0 1rem 0.5rem; padding: 0; color: var(--pg-muted); font-size: 0.78rem; }
 .pg-log { flex: 1; overflow-y: auto; padding: 0.25rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
@@ -128,24 +159,6 @@
 .pg-send { padding: 0 1rem !important; min-height: 44px; border-radius: 8px; background: var(--pg-accent) !important; color: #1b1f22 !important; font-weight: 600 !important; display: inline-flex !important; align-items: center; }
 .pg-send:disabled { opacity: 0.5; cursor: default; }
 
-/* The fox never catches clicks, so it can't get in the way of the page. */
-.pg-fox {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 10009;
-  width: 64px;
-  height: 64px;
-  pointer-events: none;
-  will-change: transform;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
-}
-.pg-fox-img { width: 100%; height: 100%; image-rendering: auto; }
-.pg-fox[data-mood='thinking'] .pg-fox-img { animation: pg-bob 1.2s ease-in-out infinite; }
-.pg-fox[data-mood='happy'] .pg-fox-img { animation: pg-hop 0.6s ease-out 2; }
-.pg-fox-parked { transition: transform 0.4s ease; }
-.pg-off ~ .pg-fox { display: none; }
-
 .pg-highlight { outline: 3px solid #f08a24; outline-offset: 6px; border-radius: 4px; transition: outline-color 0.3s; }
 
 @keyframes pg-bob { 50% { transform: translateY(-4px); } }
@@ -153,14 +166,14 @@
 @keyframes pg-blink { 50% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .pg-fox, .pg-fox-parked, .pg-fox-img { animation: none !important; transition: none !important; }
+  .pg-launcher .pg-fox-img, .pg-launcher .pg-bubble i { animation: none !important; }
   .pg-pending::after { animation: none; }
 }
 @media (max-width: 480px) {
   .pg-root { right: 0.5rem; bottom: 0.5rem; left: 0.5rem; }
-  .pg-panel { width: 100%; max-height: calc(100vh - 5rem); }
-  .pg-fox { width: 48px; height: 48px; }
+  .pg-panel { width: 100%; max-height: calc(100vh - 6rem); }
+  .pg-fox-img { width: 60px; height: 60px; }
 }
 @media print {
-  .pg-root, .pg-fox { display: none !important; }
+  .pg-root { display: none !important; }
 }
