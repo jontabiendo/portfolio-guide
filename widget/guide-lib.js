@@ -76,6 +76,79 @@ export function trimHistory(history, max = 8) {
   return out;
 }
 
+// ---- keeping the chat across pages ---------------------------------------
+// The portfolio is a multi-page site, so each link loads a fresh copy of the
+// widget. The conversation is saved in sessionStorage (this tab only, gone
+// when the tab closes) and restored on the next page.
+
+export const CHAT_KEY = 'pg-chat';
+export const MAX_SAVED_ENTRIES = 20; // about ten questions and answers
+
+const str = (s, max) => (typeof s === 'string' ? s.slice(0, max) : '');
+
+/**
+ * Reads a saved chat back, keeping only well-formed entries, so a damaged or
+ * old value can never break the widget.
+ * @param {string | null} raw
+ * @returns {{ open: boolean, draft: string, entries: Array<object> }}
+ */
+export function restoreChat(raw) {
+  const empty = { open: false, draft: '', entries: [] };
+  let data;
+  try {
+    data = JSON.parse(raw ?? '');
+  } catch {
+    return empty;
+  }
+  if (!data || data.v !== 1 || !Array.isArray(data.entries)) return empty;
+  const entries = [];
+  for (const e of data.entries.slice(-MAX_SAVED_ENTRIES)) {
+    if (e?.role === 'user') {
+      const text = str(e.text, 600);
+      if (text) entries.push({ role: 'user', text });
+    } else if (e?.role === 'assistant') {
+      entries.push({
+        role: 'assistant',
+        text: str(e.text, 4000),
+        interrupted: e.interrupted === true,
+        guides: (Array.isArray(e.guides) ? e.guides : [])
+          .filter((g) => g && typeof g.label === 'string' && safePath(g.path))
+          .slice(0, 3)
+          .map((g) => ({ label: str(g.label, 80), path: g.path, heading: typeof g.heading === 'string' ? str(g.heading, 120) : null })),
+        sources: (Array.isArray(e.sources) ? e.sources : [])
+          .filter((s) => s && typeof s.title === 'string' && /^https:\/\//.test(str(s.url, 300)))
+          .slice(0, 6)
+          .map((s) => ({ title: str(s.title, 120), url: str(s.url, 300) })),
+      });
+    }
+  }
+  while (entries.length && entries[0].role !== 'user') entries.shift();
+  return { open: data.open === true, draft: str(data.draft, 600), entries };
+}
+
+/** The value to save: the newest entries, the open/closed state and any unsent text. */
+export function saveChat({ open, draft, entries }) {
+  return JSON.stringify({ v: 1, open: Boolean(open), draft: str(draft, 600), entries: entries.slice(-MAX_SAVED_ENTRIES) });
+}
+
+/**
+ * The conversation to send to the Worker, built from the saved entries: each
+ * question with its answer. Questions without an answer are left out.
+ */
+export function historyFromEntries(entries) {
+  const out = [];
+  for (let i = 0; i < entries.length; i++) {
+    const q = entries[i];
+    const a = entries[i + 1];
+    if (q.role !== 'user') continue;
+    if (a?.role === 'assistant' && a.text) {
+      out.push({ role: 'user', content: q.text }, { role: 'assistant', content: a.text.slice(0, 2000) });
+      i++;
+    }
+  }
+  return out;
+}
+
 /**
  * Returns the path when it is a plain site-relative page address such as
  * "/work/muv-magazine/", or null for anything else (full URLs, "//host",

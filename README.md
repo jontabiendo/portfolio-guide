@@ -41,6 +41,14 @@ READMEs of my public GitHub repos.
 - **The on/off switch.** Inside the open chat. While it is off the fox stays (without its bubble),
   the chat server is never contacted, and opening the chat offers to turn the guide back on. The choice is kept in the visitor's browser.
   `CHAT_ENABLED = "false"` in [`wrangler.toml`](wrangler.toml) turns it off for everyone.
+- **The chat follows the visitor.** The portfolio is a multi-page site, so every link loads a
+  fresh copy of the widget. The conversation, whether the chat was open, and any half-typed
+  question are saved in `sessionStorage` and restored on the next page, so the chat carries on
+  where it left off. The save belongs to that browser tab only and is gone when the tab closes;
+  nothing is stored on the server. If a visitor leaves mid-answer, what had arrived is kept and
+  marked as cut off. "Show me" to another page arrives with the chat closed, so it doesn't cover
+  the item. **New chat** in the header starts over. Only the last ten or so questions and answers
+  are kept.
 
 ## Keeping answers honest
 

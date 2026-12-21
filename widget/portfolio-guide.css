@@ -95,8 +95,8 @@
 }
 .pg-panel[hidden] { display: none; }
 .pg-head { text-align: left; display: flex; align-items: center; gap: 0.25rem; padding: 0.75rem 1rem 0.25rem; }
-.pg-head strong { flex: 1; color: inherit; }
-.pg-toggle {
+.pg-head strong { flex: 1; color: inherit; white-space: nowrap; }
+.pg-toggle, .pg-clear {
   min-height: 44px;
   padding: 0 0.5rem !important;
   color: var(--pg-muted) !important;
@@ -112,6 +112,9 @@
   border: 1px solid var(--pg-muted);
   margin-right: 0.4rem;
 }
+.pg-clear { padding: 0 0.35rem !important; }
+.pg-clear[hidden] { display: none !important; }
+.pg-clear:hover, .pg-clear:focus-visible { color: var(--pg-fg, inherit) !important; text-decoration: underline; }
 .pg-toggle[aria-pressed='true']::before { background: var(--pg-accent); border-color: var(--pg-accent); }
 .pg-chatview { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pg-chatview[hidden], .pg-offview[hidden] { display: none; }
@@ -124,6 +127,7 @@
 .pg-user { align-self: flex-end; background: rgba(240, 138, 36, 0.25); }
 .pg-assistant { align-self: flex-start; background: rgba(255, 255, 255, 0.08); }
 .pg-error { color: #ffb4a8; }
+.pg-cutoff { color: var(--pg-muted); font-size: 0.8rem; font-style: italic; }
 .pg-pending::after { content: '…'; animation: pg-blink 1s steps(2) infinite; }
 .pg-msg a, .pg-sources a { color: var(--pg-accent); border-bottom: 1px dotted currentColor; text-decoration: none; }
 .pg-extras { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; font-size: 0.85rem; }

@@ -2,7 +2,10 @@
 // the chat closed it shows a speech bubble, and its face follows the chat
 // (idle, thinking, talking, happy). The on/off switch lives inside the panel.
 
-import { createSSEParser, splitLinks, trimHistory, safePath, samePath } from './guide-lib.js';
+import {
+  createSSEParser, splitLinks, trimHistory, safePath, samePath,
+  CHAT_KEY, restoreChat, saveChat, historyFromEntries,
+} from './guide-lib.js';
 
 const SUGGESTIONS = [
   'What has Jonathan built?',
@@ -52,6 +55,8 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
   input.setAttribute('aria-label', 'Your question');
   const send = el('button', { type: 'submit', className: 'pg-send', textContent: 'Send' });
   const form = el('form', { className: 'pg-form' }, input, send);
+  const clear = el('button', { type: 'button', className: 'pg-clear', textContent: 'New chat', hidden: true });
+  clear.setAttribute('aria-label', 'Start a new chat');
   const close = el('button', { type: 'button', className: 'pg-close', textContent: '×' });
   close.setAttribute('aria-label', 'Close the chat');
   const chips = el('div', { className: 'pg-chips' }, ...SUGGESTIONS.map((q) => el('button', { type: 'button', className: 'pg-chip', textContent: q, onclick: () => ask(q) })));
@@ -71,19 +76,46 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
   const panel = el(
     'section',
     { className: 'pg-panel', id: 'pg-panel', hidden: true },
-    el('header', { className: 'pg-head' }, el('strong', { textContent: 'Ask about my work' }), toggle, close),
+    el('header', { className: 'pg-head' }, el('strong', { textContent: 'Ask about my work' }), clear, toggle, close),
     chatView,
     offView,
   );
   panel.setAttribute('aria-label', 'Chat about Jonathan’s work');
   root.append(panel, launcher);
 
-  const setOpen = (open) => {
+  // ---- saved chat (see guide-lib.js) ------------------------------------
+  const saved = (() => {
+    try {
+      return restoreChat(sessionStorage.getItem(CHAT_KEY));
+    } catch {
+      return restoreChat(null); // storage blocked: the chat just won't follow the visitor
+    }
+  })();
+  let entries = saved.entries;
+  let isOpen = false;
+  let streaming = null; // the answer arriving right now, if any
+  let leaving = false; // set on pagehide: the request being cancelled must not overwrite the save
+  const save = () => {
+    if (leaving) return;
+    const keep = streaming ? [...entries, { ...streaming, interrupted: true }] : entries;
+    try {
+      sessionStorage.setItem(CHAT_KEY, saveChat({ open: isOpen, draft: input.value, entries: keep }));
+    } catch {
+      // storage full or blocked: nothing else to do
+    }
+  };
+
+  // focus=false when reopening on page load, so the page doesn't jump to the
+  // chat or pop up the phone keyboard.
+  const setOpen = (open, focus = true) => {
     panel.hidden = !open;
+    isOpen = open;
     launcher.setAttribute('aria-expanded', String(open));
     root.classList.toggle('pg-open', open);
-    const focus = open ? (enabled ? input : turnOn) : launcher;
-    focus.focus({ preventScroll: true });
+    save();
+    if (!focus) return;
+    const target = open ? (enabled ? input : turnOn) : launcher;
+    target.focus({ preventScroll: true });
   };
   launcher.addEventListener('click', () => setOpen(panel.hidden));
   close.addEventListener('click', () => setOpen(false));
@@ -95,6 +127,16 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
       e.preventDefault();
       form.requestSubmit();
     }
+  });
+  input.addEventListener('input', save);
+  // Leaving mid-answer: keep what has arrived so far (save() marks it cut off).
+  window.addEventListener('pagehide', () => {
+    save();
+    leaving = true;
+  });
+  // Back/forward cache: the same page can come back to life.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) leaving = false;
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -174,6 +216,8 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
     } catch {
       // storage blocked: the visitor still lands on the right page
     }
+    isOpen = false; // arrive with the chat closed so it doesn't cover the item
+    save();
     location.assign(path);
   };
   // Finish a guide that started on another page (only if it is fresh and for this page).
@@ -192,7 +236,6 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
   }
 
   // ---- asking ------------------------------------------------------------
-  let history = [];
   let controller = null;
 
   const bubble = (role, text = '') => {
@@ -205,18 +248,60 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
   const renderAnswer = (node, text) => {
     node.replaceChildren(...splitLinks(text).map((p) => (p.href ? el('a', { href: p.href, textContent: p.text, target: '_blank', rel: 'noopener' }) : document.createTextNode(p.text))));
   };
+  const guideButton = (g) => el('button', { type: 'button', className: 'pg-go', textContent: `Show me ${g.label}`, onclick: () => guideTo(g) });
+  const sourceList = (sources) => {
+    const list = el('ul', { className: 'pg-sources' });
+    for (const s of sources) list.append(el('li', {}, el('a', { href: s.url, textContent: s.title, target: '_blank', rel: 'noopener' })));
+    return [el('span', { className: 'pg-sources-label', textContent: 'Sources' }), list];
+  };
+  const CUT_OFF = 'The page changed before this answer finished. Ask again for the full answer.';
+
+  // Rebuild the conversation saved on the previous page.
+  const restore = () => {
+    for (const e of entries) {
+      if (e.role === 'user') {
+        bubble('user', e.text);
+        continue;
+      }
+      const node = bubble('assistant');
+      if (e.text) renderAnswer(node, e.text);
+      if (e.interrupted) node.append(el('span', { className: 'pg-cutoff', textContent: e.text ? ` (${CUT_OFF})` : CUT_OFF }));
+      const extras = el('div', { className: 'pg-extras' });
+      for (const g of e.guides) extras.append(guideButton(g));
+      if (e.sources.length) extras.append(...sourceList(e.sources));
+      if (extras.childElementCount) node.after(extras);
+    }
+    chips.hidden = entries.length > 0;
+    clear.hidden = entries.length === 0;
+    input.value = saved.draft;
+    log.scrollTop = log.scrollHeight;
+  };
+
+  clear.addEventListener('click', () => {
+    controller?.abort();
+    entries = [];
+    log.replaceChildren();
+    chips.hidden = false;
+    clear.hidden = true;
+    save();
+    input.focus({ preventScroll: true });
+  });
 
   async function ask(raw) {
     const question = raw.trim().slice(0, 600);
     if (!question || controller) return;
+    const past = historyFromEntries(entries);
     chips.hidden = true;
+    clear.hidden = false;
     input.value = '';
     send.disabled = true;
     bubble('user', question);
     const answerNode = bubble('assistant');
     answerNode.classList.add('pg-pending');
     setMood('thinking');
-    history.push({ role: 'user', content: question });
+    entries.push({ role: 'user', text: question });
+    streaming = { role: 'assistant', text: '', guides: [], sources: [] };
+    save();
     controller = new AbortController();
     let answer = '';
     const extras = el('div', { className: 'pg-extras' });
@@ -224,7 +309,7 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
       const res = await fetch(`${api}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: trimHistory(history) }),
+        body: JSON.stringify({ messages: trimHistory([...past, { role: 'user', content: question }]) }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -240,27 +325,34 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
           if (event === 'delta') {
             if (!answer) setMood('talking');
             answer += data.text;
+            streaming.text = answer;
             answerNode.classList.remove('pg-pending');
             renderAnswer(answerNode, answer);
             log.scrollTop = log.scrollHeight;
           } else if (event === 'guide') {
-            extras.append(el('button', { type: 'button', className: 'pg-go', textContent: `Show me ${data.label}`, onclick: () => guideTo(data) }));
+            const g = { label: String(data.label ?? ''), path: data.path, heading: typeof data.heading === 'string' ? data.heading : null };
+            streaming.guides.push(g);
+            extras.append(guideButton(g));
           } else if (event === 'sources' && (Array.isArray(data) ? data : data.sources)?.length) {
-            const list = el('ul', { className: 'pg-sources' });
-            for (const s of Array.isArray(data) ? data : data.sources) list.append(el('li', {}, el('a', { href: s.url, textContent: s.title, target: '_blank', rel: 'noopener' })));
-            extras.append(el('span', { className: 'pg-sources-label', textContent: 'Sources' }), list);
+            const sources = (Array.isArray(data) ? data : data.sources).map((s) => ({ title: String(s.title ?? ''), url: String(s.url ?? '') }));
+            streaming.sources.push(...sources);
+            extras.append(...sourceList(sources));
           } else if (event === 'error') {
             throw new Error(data.message);
           }
         }
       }
-      history.push({ role: 'assistant', content: answer.slice(0, 2000) || '…' });
+      entries.push({ ...streaming, text: answer.slice(0, 2000) || '…' });
     } catch (err) {
-      history.pop();
+      // A failed question isn't kept: drop it so the next page starts clean.
+      entries.pop();
       answerNode.classList.remove('pg-pending');
       answerNode.classList.add('pg-error');
       answerNode.textContent = err.name === 'AbortError' ? 'Stopped.' : err.message;
+      clear.hidden = entries.length === 0;
     } finally {
+      streaming = null;
+      save();
       if (extras.childElementCount) answerNode.after(extras);
       controller = null;
       send.disabled = false;
@@ -268,4 +360,7 @@ export function mount({ root, api, foxBase, foxFiles, enabled, onToggle }) {
       log.scrollTop = log.scrollHeight;
     }
   }
+
+  restore();
+  if (saved.open) setOpen(true, false);
 }

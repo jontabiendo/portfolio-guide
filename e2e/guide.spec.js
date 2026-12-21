@@ -42,7 +42,7 @@ test('closed, there is only the fox and its bubble; the switch is inside the cha
   await page.reload();
   await expect(fox).toBeVisible();
   await expect(page.locator('.pg-bubble')).toBeHidden();
-  await fox.click();
+  // The chat was left open, so it opens again by itself after the reload.
   await expect(page.getByText('The guide is off.')).toBeVisible();
   expect(calls).toEqual([]); // the chat server is not contacted while the guide is off
 
@@ -123,4 +123,77 @@ test('the fox stays in the corner and changes mood while thinking', async ({ pag
   release();
   await expect(page.locator('.pg-assistant')).toContainText('fitness magazine');
   await expect(img).toHaveAttribute('src', /fox-idle/);
+});
+
+test('the chat follows the visitor to another page', async ({ page }) => {
+  const calls = [];
+  await fakeApi(page);
+  page.on('request', (r) => r.url().endsWith('/chat') && calls.push(r.postDataJSON()));
+  await page.goto('/demo/');
+  await page.locator('.pg-launcher').click();
+  await page.getByRole('textbox', { name: 'Your question' }).fill('What is MUV Magazine?');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('.pg-assistant').last()).toContainText('fitness magazine');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('half-typed');
+
+  await page.goto('/demo/crystal-ball/');
+  await expect(page.locator('#pg-panel')).toBeVisible();
+  await expect(page.locator('.pg-user')).toHaveText(['What is MUV Magazine?']);
+  await expect(page.locator('.pg-assistant')).toContainText('fitness magazine');
+  await expect(page.getByRole('button', { name: 'Show me MUV Magazine' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Your question' })).toHaveValue('half-typed');
+  await expect(page.locator('.pg-chips')).toBeHidden();
+
+  // The next question carries the earlier exchange.
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Who built it?');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('.pg-assistant')).toHaveCount(2);
+  expect(calls.at(-1).messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+  expect(calls.at(-1).messages[0].content).toBe('What is MUV Magazine?');
+});
+
+test('a closed chat stays closed, and "New chat" starts over on every page', async ({ page }) => {
+  await fakeApi(page);
+  await page.goto('/demo/');
+  await page.locator('.pg-launcher').click();
+  await page.getByRole('button', { name: 'What has Jonathan built?' }).click();
+  await expect(page.locator('.pg-assistant')).toContainText('fitness magazine');
+  await page.getByRole('button', { name: 'Close the chat' }).click();
+
+  await page.goto('/demo/crystal-ball/');
+  await expect(page.locator('#pg-panel')).toBeHidden();
+  await page.locator('.pg-launcher').click();
+  await expect(page.locator('.pg-user')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Start a new chat' }).click();
+  await expect(page.locator('.pg-msg')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'What has Jonathan built?' })).toBeVisible();
+  await page.goto('/demo/');
+  await page.locator('.pg-launcher').click();
+  await expect(page.locator('.pg-msg')).toHaveCount(0);
+});
+
+test('"Show me" on another page arrives with the chat closed but kept', async ({ page }) => {
+  await fakeApi(page, { guide: { id: 'crystal-ball', label: 'Crystal Ball', path: '/demo/crystal-ball/', heading: null } });
+  await page.goto('/demo/');
+  await page.locator('.pg-launcher').click();
+  await page.getByRole('button', { name: 'What has Jonathan built?' }).click();
+  await page.getByRole('button', { name: 'Show me Crystal Ball' }).click();
+  await expect(page).toHaveURL(/\/demo\/crystal-ball\/$/);
+  await expect(page.locator('#pg-panel')).toBeHidden();
+  await page.locator('.pg-launcher').click();
+  await expect(page.locator('.pg-user')).toHaveText(['What has Jonathan built?']);
+});
+
+test('leaving mid-answer keeps the question and marks the answer as cut off', async ({ page }) => {
+  await fakeApi(page);
+  await page.route(`${API}/chat`, () => {}); // never answers
+  await page.goto('/demo/');
+  await page.locator('.pg-launcher').click();
+  await page.getByRole('button', { name: 'What has Jonathan built?' }).click();
+  await expect(page.locator('.pg-pending')).toBeVisible();
+
+  await page.goto('/demo/crystal-ball/');
+  await expect(page.locator('.pg-user')).toHaveText(['What has Jonathan built?']);
+  await expect(page.locator('.pg-cutoff')).toContainText('The page changed before this answer finished');
 });
