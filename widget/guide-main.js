@@ -10,8 +10,8 @@ const SUGGESTIONS = [
   'How do I contact him?',
 ];
 
-// File names inside widget/fox/ for each expression. Drop the dani567 fox
-// portraits in that folder and list them in config.json under "fox" to use them.
+// Fallback file names inside widget/fox/ for each expression. The real dani567
+// portraits are listed in config.json under "fox"; any mood missing there uses these.
 const DEFAULT_FOX = { idle: 'placeholder.svg', thinking: 'placeholder.svg', talking: 'placeholder.svg', happy: 'placeholder.svg' };
 
 const el = (tag, props = {}, ...children) => {

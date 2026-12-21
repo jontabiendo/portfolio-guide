@@ -69,7 +69,7 @@
   background: var(--pg-bg) !important;
   border: 1px solid var(--pg-line) !important;
 }
-.pg-launcher img { width: 36px; height: 36px; image-rendering: pixelated; }
+.pg-launcher img { width: 36px; height: 36px; image-rendering: auto; }
 .pg-open .pg-launcher { display: none !important; }
 
 .pg-panel {
@@ -140,7 +140,7 @@
   will-change: transform;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
 }
-.pg-fox-img { width: 100%; height: 100%; image-rendering: pixelated; }
+.pg-fox-img { width: 100%; height: 100%; image-rendering: auto; }
 .pg-fox[data-mood='thinking'] .pg-fox-img { animation: pg-bob 1.2s ease-in-out infinite; }
 .pg-fox[data-mood='happy'] .pg-fox-img { animation: pg-hop 0.6s ease-out 2; }
 .pg-fox-parked { transition: transform 0.4s ease; }

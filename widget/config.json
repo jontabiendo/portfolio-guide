@@ -1,1 +1,9 @@
-{ "api": "" }
+{
+  "api": "",
+  "fox": {
+    "idle": "fox-idle.png",
+    "thinking": "fox-thinking.png",
+    "talking": "fox-talking.png",
+    "happy": "fox-happy.png"
+  }
+}
