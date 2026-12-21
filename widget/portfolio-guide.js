@@ -26,16 +26,17 @@ function safeStorage() {
 }
 
 async function loadConfig() {
+  // A data-portfolio-guide-api attribute (used by the demo page) overrides the
+  // server address, but the fox art still comes from config.json.
   const inline = document.querySelector('script[data-portfolio-guide-api]')?.dataset.portfolioGuideApi;
-  if (inline) return { api: inline.replace(/\/$/, '') };
+  let cfg = {};
   try {
     const res = await fetch(new URL('config.json', here), { cache: 'no-cache' });
-    if (!res.ok) return { api: '' };
-    const cfg = await res.json();
-    return { ...cfg, api: String(cfg.api ?? '').replace(/\/$/, '') };
+    if (res.ok) cfg = await res.json();
   } catch {
-    return { api: '' };
+    // no config file: fall back to the inline address and the placeholder fox
   }
+  return { ...cfg, api: String(inline || cfg.api || '').replace(/\/$/, '') };
 }
 
 async function chatAvailable(api) {
